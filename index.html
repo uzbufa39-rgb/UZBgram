@@ -1,0 +1,2981 @@
+<!DOCTYPE html>
+<html lang="uz" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UzGram — Real-Time Messenger</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            tg: {
+              blue: '#3390ec',
+              blueDark: '#2b7cd3',
+              nightBg: '#0e1621',
+              nightSidebar: '#17212b',
+              nightHover: '#202b36',
+              nightActive: '#2b5278',
+              nightBubbleOut: '#2b5278',
+              nightBubbleIn: '#182533',
+              dayBubbleOut: '#eeffde',
+              dayBubbleIn: '#ffffff',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.6);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Telegram Wallpaper Pattern */
+    .chat-wallpaper-light {
+      background-color: #dbe7d5;
+      background-image:
+        radial-gradient(circle at 25px 25px, rgba(51, 144, 236, 0.08) 2%, transparent 0%),
+        radial-gradient(circle at 75px 75px, rgba(34, 197, 94, 0.09) 2.5%, transparent 0%),
+        linear-gradient(135deg, #d6e6d2 0%, #c8dec9 50%, #d8e5d8 100%);
+      background-size: 100px 100px, 100px 100px, 100% 100%;
+    }
+
+    .chat-wallpaper-dark {
+      background-color: #0e1621;
+      background-image:
+        radial-gradient(circle at 20px 20px, rgba(51, 144, 236, 0.06) 2%, transparent 0%),
+        radial-gradient(circle at 70px 70px, rgba(139, 92, 246, 0.05) 2%, transparent 0%),
+        linear-gradient(180deg, #0e1621 0%, #0b121b 100%);
+      background-size: 90px 90px, 90px 90px, 100% 100%;
+    }
+
+    /* Story Gradient Ring */
+    .story-ring-unseen {
+      background: linear-gradient(45deg, #3390ec, #00c6ff, #8b5cf6, #ec4899);
+      padding: 2.5px;
+    }
+    .story-ring-seen {
+      background: rgba(156, 163, 175, 0.45);
+      padding: 2px;
+    }
+
+    /* Shake Animation for Wrong SMS Code */
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shakeError 0.4s ease-in-out;
+    }
+
+    /* Floating Heart Animation */
+    @keyframes floatHeart {
+      0% { transform: scale(0.3) translateY(0); opacity: 0; }
+      25% { transform: scale(1.25) translateY(-15px); opacity: 1; }
+      75% { transform: scale(1) translateY(-45px); opacity: 0.9; }
+      100% { transform: scale(0.8) translateY(-75px); opacity: 0; }
+    }
+    .animate-float-heart {
+      animation: floatHeart 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Pulse Ring */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      50% { transform: scale(1.07); opacity: 0.3; }
+      100% { transform: scale(0.95); opacity: 0.85; }
+    }
+    .animate-pulse-ring {
+      animation: pulseRing 1.7s infinite ease-in-out;
+    }
+
+    /* Message Bubble Pop */
+    @keyframes msgPop {
+      0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-pop {
+      animation: msgPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Circular Video Note Container */
+    .video-note-circle {
+      width: 210px;
+      height: 210px;
+      border-radius: 9999px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body class="bg-gray-100 dark:bg-tg-nightBg text-gray-900 dark:text-gray-100 h-screen w-screen overflow-hidden transition-colors duration-200">
+
+  <!-- REALISTIC INCOMING SMS NOTIFICATION BANNER -->
+  <div id="sms-banner" class="fixed top-3 left-1/2 -translate-x-1/2 z-[120] hidden w-[94%] max-w-md bg-slate-900/95 text-white backdrop-blur-xl rounded-2xl shadow-2xl border border-white/15 p-3.5 transition-all duration-300">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+        <i data-lucide="message-square-code" class="w-5 h-5"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-400 tracking-wide">UzGram SMS • Hozir</span>
+          <button onclick="hideSmsBanner()" class="text-gray-400 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="sms-banner-text" class="text-xs sm:text-sm text-gray-100 mt-0.5 leading-snug"></p>
+        <div class="mt-2 flex items-center gap-2">
+          <button onclick="copyAndFillSmsCode()" class="px-3 py-1 rounded-lg bg-tg-blue hover:bg-tg-blueDark text-white text-xs font-semibold transition flex items-center gap-1">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span data-i18n="sms_copy_fill">Nusxalash / Kiritish</span>
+          </button>
+          <span id="sms-code-badge" class="font-mono font-bold text-sm tracking-widest text-amber-300 bg-white/10 px-2.5 py-0.5 rounded-lg"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[110] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. PHONE + SMS CODE VERIFICATION & UNIQUE @NICKNAME AUTH SCREEN       -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 dark:from-[#0b121b] dark:via-[#0e1621] dark:to-[#131f2e] p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-tg-nightSidebar w-full max-w-md rounded-3xl shadow-2xl border border-gray-200/80 dark:border-gray-700/60 overflow-hidden my-auto">
+      
+      <!-- Top Header with Language Switcher & Cloud Settings -->
+      <div class="bg-gradient-to-r from-[#3390ec] to-[#1d6fd1] p-6 text-white">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <i data-lucide="send" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-extrabold tracking-tight leading-none">UzGram</h1>
+              <span class="text-[11px] text-blue-100" data-i18n="global_realtime_tag">Real-Time Global Messenger</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <!-- Instant UZ / RU Switcher -->
+            <div class="flex items-center bg-black/20 p-1 rounded-xl text-xs font-bold">
+              <button onclick="setLanguage('uz')" id="auth-lang-uz" class="px-2.5 py-1 rounded-lg bg-white text-tg-blue shadow transition">O‘zbekcha</button>
+              <button onclick="setLanguage('ru')" id="auth-lang-ru" class="px-2.5 py-1 rounded-lg text-white/85 hover:text-white transition">Русский</button>
+            </div>
+            <!-- Optional Cloud Settings Button -->
+            <button onclick="openCloudSettingsModal()" class="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white transition" title="Cloud / Firebase Settings">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <h2 id="auth-step-title" class="text-xl font-bold" data-i18n="auth_phone_title">Telefon raqamingiz</h2>
+        <p id="auth-step-subtitle" class="text-xs text-blue-100 mt-1" data-i18n="auth_phone_sub">
+          Mamlakat kodini tanlang va telefon raqamingizni kiriting. Sizga tasdiqlash kodi yuboriladi.
+        </p>
+      </div>
+
+      <!-- STEP 1: PHONE NUMBER INPUT -->
+      <div id="auth-step-1" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="country_label">Mamlakat</label>
+          <select id="country-select" onchange="updatePhonePlaceholder()"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-tg-blue">
+            <option value="+998" data-placeholder="90 123 45 67">🇺🇿 O‘zbekiston (+998)</option>
+            <option value="+7" data-placeholder="912 345 67 89">🇷🇺 Россия / Казахстан (+7)</option>
+            <option value="+1" data-placeholder="202 555 0143">🇺🇸 USA (+1)</option>
+            <option value="+90" data-placeholder="532 123 45 67">🇹🇷 Türkiye (+90)</option>
+            <option value="+44" data-placeholder="7700 900077">🇬🇧 United Kingdom (+44)</option>
+            <option value="+971" data-placeholder="50 123 4567">🇦🇪 UAE (+971)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="phone_label">Telefon raqam</label>
+          <div class="flex items-center gap-2">
+            <span id="phone-prefix-badge" class="px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 text-sm font-bold text-tg-blue select-none">
+              +998
+            </span>
+            <input type="tel" id="phone-number-input" placeholder="90 123 45 67"
+              oninput="this.value = this.value.replace(/[^0-9\s-]/g, '')"
+              onkeydown="if(event.key === 'Enter') sendSmsVerificationCode()"
+              class="flex-1 px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-tg-blue text-sm font-semibold tracking-wide" />
+          </div>
+        </div>
+
+        <button onclick="sendSmsVerificationCode()"
+          class="w-full py-3 rounded-xl bg-tg-blue hover:bg-tg-blueDark text-white font-semibold text-sm shadow-lg shadow-blue-500/25 transition flex items-center justify-center gap-2">
+          <span data-i18n="send_code_btn">Kod yuborish</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+
+        <div class="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-[11px] text-gray-400">
+          <span class="flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i> <span data-i18n="real_users_only">Faqat haqiqiy foydalanuvchilar</span></span>
+          <span id="sync-status-badge" class="text-emerald-500 font-semibold">● Live Sync Ready</span>
+        </div>
+      </div>
+
+      <!-- STEP 2: 5-DIGIT SMS CODE VERIFICATION -->
+      <div id="auth-step-2" class="hidden p-6 space-y-4">
+        <div class="flex items-center justify-between bg-blue-50 dark:bg-blue-950/30 px-3.5 py-2.5 rounded-xl border border-blue-100 dark:border-blue-900/50">
+          <span id="verifying-phone-display" class="text-sm font-bold text-tg-blue">+998 90 123 45 67</span>
+          <button onclick="backToPhoneStep()" class="text-xs font-semibold text-gray-500 hover:text-tg-blue underline" data-i18n="change_phone">O‘zgartirish</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2 text-center" data-i18n="enter_5digit_code">
+            SMS orqali kelgan 5 xonali kodni kiriting
+          </label>
+          <div id="otp-boxes-wrapper" class="flex items-center justify-center gap-2.5">
+            <input type="text" maxlength="1" inputmode="numeric" class="otp-digit w-12 h-14 text-center text-xl font-extrabold rounded-xl bg-gray-100 dark:bg-tg-nightHover border-2 border-gray-200 dark:border-gray-700 focus:border-tg-blue focus:outline-none transition" />
+            <input type="text" maxlength="1" inputmode="numeric" class="otp-digit w-12 h-14 text-center text-xl font-extrabold rounded-xl bg-gray-100 dark:bg-tg-nightHover border-2 border-gray-200 dark:border-gray-700 focus:border-tg-blue focus:outline-none transition" />
+            <input type="text" maxlength="1" inputmode="numeric" class="otp-digit w-12 h-14 text-center text-xl font-extrabold rounded-xl bg-gray-100 dark:bg-tg-nightHover border-2 border-gray-200 dark:border-gray-700 focus:border-tg-blue focus:outline-none transition" />
+            <input type="text" maxlength="1" inputmode="numeric" class="otp-digit w-12 h-14 text-center text-xl font-extrabold rounded-xl bg-gray-100 dark:bg-tg-nightHover border-2 border-gray-200 dark:border-gray-700 focus:border-tg-blue focus:outline-none transition" />
+            <input type="text" maxlength="1" inputmode="numeric" class="otp-digit w-12 h-14 text-center text-xl font-extrabold rounded-xl bg-gray-100 dark:bg-tg-nightHover border-2 border-gray-200 dark:border-gray-700 focus:border-tg-blue focus:outline-none transition" />
+          </div>
+
+          <!-- Exact Required Wrong Code Error Alert -->
+          <div id="sms-error-msg" class="hidden mt-3 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-center text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0"></i>
+            <span id="sms-error-text">Kod noto‘g‘ri yubordingiz</span>
+          </div>
+        </div>
+
+        <button onclick="verifySmsCode()"
+          class="w-full py-3 rounded-xl bg-tg-blue hover:bg-tg-blueDark text-white font-semibold text-sm shadow-lg shadow-blue-500/25 transition">
+          <span data-i18n="verify_code_btn">Kodni tasdiqlash</span>
+        </button>
+
+        <div class="text-center">
+          <button onclick="resendSmsCode()" class="text-xs font-semibold text-tg-blue hover:underline" data-i18n="resend_code_btn">
+            Kodni qayta yuborish
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: NEW PROFILE SETUP (IF PHONE NOT REGISTERED YET) -->
+      <div id="auth-step-3" class="hidden p-6 space-y-4">
+        <div class="flex items-center gap-4">
+          <div class="relative">
+            <div id="reg-avatar-preview" class="w-16 h-16 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-400 flex items-center justify-center text-white text-xl font-bold shadow-md overflow-hidden">
+              UZ
+            </div>
+            <label for="reg-avatar-input" class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-tg-blue text-white flex items-center justify-center cursor-pointer shadow hover:bg-tg-blueDark transition">
+              <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            </label>
+            <input type="file" id="reg-avatar-input" accept="image/*" class="hidden" onchange="handleRegAvatarUpload(event)">
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-semibold text-gray-700 dark:text-gray-300" data-i18n="profile_photo_label">Profil rasmi va rangi</p>
+            <div class="flex gap-2 mt-2">
+              <button type="button" onclick="selectRegColor('from-blue-500 to-cyan-400')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-400 ring-2 ring-offset-2 ring-blue-500 dark:ring-offset-tg-nightSidebar"></button>
+              <button type="button" onclick="selectRegColor('from-emerald-500 to-teal-400')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400"></button>
+              <button type="button" onclick="selectRegColor('from-purple-500 to-pink-500')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500"></button>
+              <button type="button" onclick="selectRegColor('from-amber-500 to-orange-500')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-orange-500"></button>
+              <button type="button" onclick="selectRegColor('from-rose-500 to-red-500')" class="w-6 h-6 rounded-full bg-gradient-to-tr from-rose-500 to-red-500"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1" data-i18n="first_name_label">Ism *</label>
+            <input type="text" id="reg-first-name" oninput="updateRegPreviewInitials()"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-tg-blue text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1" data-i18n="last_name_label">Familiya</label>
+            <input type="text" id="reg-last-name" oninput="updateRegPreviewInitials()"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-tg-blue text-sm" />
+          </div>
+        </div>
+
+        <!-- Real-Time Unique @nickname Check -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300" data-i18n="unique_nick_label">Takrorlanmas @nickname *</label>
+            <span class="text-[11px] text-gray-400" data-i18n="min_4_chars">kamida 4 belgi</span>
+          </div>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-tg-blue font-bold text-sm">@</span>
+            <input type="text" id="reg-nickname" placeholder="username" oninput="validateGlobalNickname(this.value)"
+              class="w-full pl-8 pr-10 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-tg-blue text-sm font-medium" />
+            <span id="nickname-status-icon" class="absolute right-3 top-1/2 -translate-y-1/2"></span>
+          </div>
+          <p id="nickname-feedback" class="text-xs mt-1.5 min-h-[18px] font-medium text-gray-500"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1" data-i18n="bio_label">O‘zingiz haqingizda (Bio)</label>
+          <input type="text" id="reg-bio"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-tg-blue text-sm" />
+        </div>
+
+        <button id="reg-submit-btn" onclick="completeProfileRegistration()" disabled
+          class="w-full py-3 rounded-xl bg-tg-blue hover:bg-tg-blueDark disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-lg shadow-blue-500/25 transition flex items-center justify-center gap-2">
+          <span data-i18n="finish_reg_btn">Messenjerga kirish</span>
+          <i data-lucide="check" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN MESSENGER SHELL (100% REAL USERS, 2-COL DESKTOP / MOBILE)     -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden h-full w-full overflow-hidden relative">
+
+    <!-- SLIDE-OUT NAVIGATION DRAWER -->
+    <div id="drawer-backdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/50 z-40 hidden transition-opacity"></div>
+    <aside id="nav-drawer" class="fixed top-0 left-0 bottom-0 w-76 max-w-[82vw] bg-white dark:bg-tg-nightSidebar z-50 transform -translate-x-full transition-transform duration-300 shadow-2xl flex flex-col justify-between border-r border-gray-200 dark:border-gray-800">
+      <div>
+        <div class="bg-gradient-to-br from-[#3390ec] to-[#1e6bc4] p-5 text-white">
+          <div class="flex items-start justify-between">
+            <div id="drawer-avatar" class="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center text-lg font-bold overflow-hidden border-2 border-white/40"></div>
+            <button onclick="toggleTheme()" class="p-2 rounded-full bg-white/15 hover:bg-white/25 transition">
+              <i id="drawer-theme-icon" data-lucide="moon" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="mt-3">
+            <h3 id="drawer-name" class="font-bold text-base truncate">---</h3>
+            <p id="drawer-nickname" class="text-xs text-blue-100 font-semibold">@---</p>
+            <p id="drawer-phone" class="text-[11px] text-blue-100/90 mt-0.5">+998 ---</p>
+          </div>
+        </div>
+
+        <nav class="p-3 space-y-1">
+          <button onclick="toggleDrawer(false); openCreateStoryModal();" class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-tg-nightHover text-sm font-medium transition">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-tg-blue"></i>
+            <span data-i18n="menu_new_story">Yangi Story joylash</span>
+          </button>
+
+          <button onclick="toggleDrawer(false); openGlobalDirectoryModal();" class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-tg-nightHover text-sm font-medium transition">
+            <i data-lucide="globe" class="w-5 h-5 text-emerald-500"></i>
+            <span data-i18n="menu_global_users">Ulangan foydalanuvchilar</span>
+          </button>
+
+          <button onclick="toggleDrawer(false); openCloudSettingsModal();" class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-tg-nightHover text-sm font-medium transition">
+            <i data-lucide="cloud" class="w-5 h-5 text-sky-500"></i>
+            <span data-i18n="menu_cloud_settings">Global Cloud / Firebase</span>
+          </button>
+
+          <!-- Language Switcher inside Drawer -->
+          <div class="px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-tg-nightHover/70 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i data-lucide="languages" class="w-5 h-5 text-indigo-500"></i>
+              <span class="text-sm font-medium" data-i18n="menu_language">Til / Язык</span>
+            </div>
+            <div class="flex items-center bg-gray-200 dark:bg-gray-800 p-0.5 rounded-lg text-xs font-bold">
+              <button onclick="setLanguage('uz')" id="drawer-lang-uz" class="px-2 py-1 rounded-md bg-white dark:bg-tg-blue text-tg-blue dark:text-white shadow">UZ</button>
+              <button onclick="setLanguage('ru')" id="drawer-lang-ru" class="px-2 py-1 rounded-md text-gray-600 dark:text-gray-300">RU</button>
+            </div>
+          </div>
+
+          <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-tg-nightHover text-sm font-medium transition">
+            <div class="flex items-center gap-3.5">
+              <i data-lucide="contrast" class="w-5 h-5 text-purple-500"></i>
+              <span data-i18n="menu_dark_mode">Tungi rejim</span>
+            </div>
+            <span id="drawer-theme-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 font-semibold">---</span>
+          </button>
+
+          <button onclick="logoutUser()" class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 text-sm font-semibold transition">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+            <span data-i18n="menu_logout">Akkauntdan chiqish</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-gray-200 dark:border-gray-800 text-[11px] text-gray-400 flex items-center justify-between">
+        <span id="drawer-sync-mode">Live Sync</span>
+        <span class="text-emerald-500 font-semibold">● Online</span>
+      </div>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- LEFT SIDEBAR: SEARCH, STORIES STRIP & REAL CHATS LIST               -->
+    <!-- =================================================================== -->
+    <section id="sidebar-panel" class="w-full md:w-[370px] lg:w-[400px] flex-shrink-0 bg-white dark:bg-tg-nightSidebar border-r border-gray-200 dark:border-gray-800/90 flex flex-col h-full z-10">
+      
+      <!-- Top Bar -->
+      <div class="px-3 pt-3 pb-2 flex items-center gap-2">
+        <button onclick="toggleDrawer(true)" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-600 dark:text-gray-300 transition flex-shrink-0">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="global-search-input" oninput="handleSearch(this.value)"
+            data-i18n-placeholder="search_placeholder"
+            placeholder="@nickname yoki telefon..."
+            class="w-full pl-9 pr-8 py-2 rounded-full bg-gray-100 dark:bg-tg-nightHover text-sm focus:outline-none focus:ring-2 focus:ring-tg-blue/60 transition placeholder-gray-400" />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <button onclick="toggleLanguageQuick()" id="header-lang-btn" class="px-2.5 py-1.5 rounded-full bg-gray-100 dark:bg-tg-nightHover text-xs font-extrabold text-tg-blue hover:bg-blue-50 dark:hover:bg-gray-700 transition flex-shrink-0">
+          UZ
+        </button>
+
+        <button onclick="openCloudSettingsModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-500 dark:text-gray-300 transition flex-shrink-0" title="Settings">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+
+        <button onclick="openGlobalDirectoryModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-emerald-500 transition flex-shrink-0 relative" title="Connected Users">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span id="online-users-count-badge" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+
+      <!-- STORIES STRIP -->
+      <div class="px-3 py-2 border-b border-gray-100 dark:border-gray-800/80">
+        <div id="stories-strip" class="flex items-center gap-3 overflow-x-auto no-scrollbar py-1"></div>
+      </div>
+
+      <!-- GLOBAL @NICKNAME / PHONE SEARCH RESULTS -->
+      <div id="global-users-results" class="hidden bg-blue-50/70 dark:bg-blue-950/30 border-b border-blue-100 dark:border-blue-900/50 px-3 py-2">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-tg-blue mb-1.5 flex items-center gap-1">
+          <i data-lucide="globe" class="w-3 h-3"></i> <span data-i18n="global_search_title">Qidiruv natijalari</span>
+        </p>
+        <div id="global-users-list" class="space-y-1 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <!-- REAL CHATS LIST -->
+      <div id="chat-list" class="flex-1 overflow-y-auto divide-y divide-gray-100/60 dark:divide-gray-800/40"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- RIGHT PANEL: ACTIVE REAL-TIME 1-ON-1 CHAT WINDOW                    -->
+    <!-- =================================================================== -->
+    <main id="chat-panel" class="hidden md:flex flex-1 flex-col h-full relative chat-wallpaper-light dark:chat-wallpaper-dark">
+      
+      <!-- Empty State -->
+      <div id="empty-chat-state" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="bg-white/90 dark:bg-tg-nightSidebar/90 backdrop-blur-md px-6 py-6 rounded-3xl shadow-lg max-w-sm border border-white/50 dark:border-gray-700/50">
+          <div class="w-14 h-14 rounded-2xl bg-tg-blue/15 text-tg-blue flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="users" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-bold text-base text-gray-800 dark:text-white" data-i18n="empty_chat_title">Haqiqiy foydalanuvchilar bilan bog‘laning</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5 leading-relaxed" data-i18n="empty_chat_sub">
+            Bu yerda sun’iy odamlar yo‘q. Yuqoridagi qidiruv orqali @nickname kiriting yoki tarmoqqa ulangan odamlarni oching.
+          </p>
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button onclick="openGlobalDirectoryModal()" class="px-4 py-2 rounded-xl bg-tg-blue hover:bg-tg-blueDark text-white text-xs font-semibold shadow transition inline-flex items-center gap-1.5">
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span data-i18n="view_online_users_btn">Ulangan odamlarni ko‘rish</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Chat Container -->
+      <div id="active-chat-container" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Chat Header -->
+        <header class="bg-white/95 dark:bg-tg-nightSidebar/95 backdrop-blur-md px-3 sm:px-5 py-2.5 border-b border-gray-200/80 dark:border-gray-800 flex items-center justify-between z-20 shadow-sm">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="closeMobileChat()" class="md:hidden p-2 -ml-1 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-700 dark:text-gray-200">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+
+            <div onclick="openContactInfo()" class="relative cursor-pointer flex-shrink-0">
+              <div id="chat-header-avatar" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm overflow-hidden shadow-sm"></div>
+              <span id="chat-header-online-dot" class="hidden absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-tg-nightSidebar"></span>
+            </div>
+
+            <div onclick="openContactInfo()" class="min-w-0 cursor-pointer">
+              <div class="flex items-center gap-1.5">
+                <h2 id="chat-header-name" class="font-bold text-sm sm:text-base truncate">---</h2>
+                <span id="chat-header-nickname" class="text-[11px] text-tg-blue font-medium hidden sm:inline">@---</span>
+              </div>
+              <p id="chat-header-status" class="text-xs text-gray-500 dark:text-gray-400 truncate">---</p>
+            </div>
+          </div>
+
+          <!-- Audio & Video Call Actions -->
+          <div class="flex items-center gap-1 sm:gap-2">
+            <button onclick="initiateCall('audio')" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-600 dark:text-gray-300 hover:text-tg-blue transition" title="Audio qo'ng'iroq">
+              <i data-lucide="phone" class="w-5 h-5"></i>
+            </button>
+            <button onclick="initiateCall('video')" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-600 dark:text-gray-300 hover:text-tg-blue transition" title="Video qo'ng'iroq">
+              <i data-lucide="video" class="w-5 h-5"></i>
+            </button>
+            <button onclick="openContactInfo()" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-600 dark:text-gray-300 transition hidden sm:flex">
+              <i data-lucide="info" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </header>
+
+        <!-- Messages Scroll Area -->
+        <div id="messages-container" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-2.5"></div>
+
+        <!-- Reply Preview Banner -->
+        <div id="reply-banner" class="hidden bg-white/95 dark:bg-tg-nightSidebar/95 px-4 py-2 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between">
+          <div class="flex items-center gap-2.5 min-w-0 border-l-2 border-tg-blue pl-2.5">
+            <i data-lucide="reply" class="w-4 h-4 text-tg-blue flex-shrink-0"></i>
+            <div class="min-w-0">
+              <p id="reply-to-name" class="text-xs font-semibold text-tg-blue truncate"></p>
+              <p id="reply-to-text" class="text-xs text-gray-500 dark:text-gray-400 truncate"></p>
+            </div>
+          </div>
+          <button onclick="cancelReply()" class="p-1 text-gray-400 hover:text-gray-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Emoji Picker Popover -->
+        <div id="emoji-popover" class="hidden absolute bottom-16 left-3 sm:left-6 bg-white dark:bg-tg-nightSidebar border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl p-3 z-30 w-72">
+          <div class="grid grid-cols-8 gap-1.5 text-xl text-center">
+            <button onclick="insertEmoji('😀')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">😀</button>
+            <button onclick="insertEmoji('😂')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">😂</button>
+            <button onclick="insertEmoji('🥰')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🥰</button>
+            <button onclick="insertEmoji('😎')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">😎</button>
+            <button onclick="insertEmoji('🔥')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🔥</button>
+            <button onclick="insertEmoji('❤️')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">❤️</button>
+            <button onclick="insertEmoji('👍')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">👍</button>
+            <button onclick="insertEmoji('🙌')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🙌</button>
+            <button onclick="insertEmoji('🎉')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🎉</button>
+            <button onclick="insertEmoji('🚀')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🚀</button>
+            <button onclick="insertEmoji('🇺🇿')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🇺🇿</button>
+            <button onclick="insertEmoji('🇷🇺')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🇷🇺</button>
+            <button onclick="insertEmoji('🤝')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">🤝</button>
+            <button onclick="insertEmoji('✨')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">✨</button>
+            <button onclick="insertEmoji('💯')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">💯</button>
+            <button onclick="insertEmoji('👏')" class="hover:bg-gray-100 dark:hover:bg-tg-nightHover rounded p-1">👏</button>
+          </div>
+        </div>
+
+        <!-- Bottom Composer Bar -->
+        <footer class="bg-white/95 dark:bg-tg-nightSidebar/95 backdrop-blur-md px-2.5 sm:px-4 py-2.5 border-t border-gray-200/80 dark:border-gray-800 flex items-center gap-1.5 sm:gap-2 z-20">
+          <button onclick="toggleEmojiPicker()" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-500 dark:text-gray-400 transition flex-shrink-0">
+            <i data-lucide="smile" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Upload Real Photo / Video from Device -->
+          <label for="media-file-input" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-500 dark:text-gray-400 transition cursor-pointer flex-shrink-0">
+            <i data-lucide="paperclip" class="w-5 h-5"></i>
+          </label>
+          <input type="file" id="media-file-input" accept="image/*,video/*" class="hidden" onchange="handleMediaFileUpload(event)" />
+
+          <!-- Text Message Input -->
+          <input type="text" id="message-input"
+            data-i18n-placeholder="msg_input_placeholder"
+            placeholder="Xabar yozing..."
+            oninput="broadcastTypingStatus()"
+            onkeydown="if(event.key === 'Enter') sendTextMessage()"
+            class="flex-1 bg-gray-100 dark:bg-tg-nightHover px-4 py-2.5 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-tg-blue/50 transition" />
+
+          <!-- Circular Video Note Button -->
+          <button onclick="openVideoNoteRecorder()" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-tg-blue transition flex-shrink-0" title="Yumaloq video xabar">
+            <i data-lucide="disc" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Send Button -->
+          <button onclick="sendTextMessage()" class="p-2.5 rounded-full bg-tg-blue hover:bg-tg-blueDark text-white shadow-md shadow-blue-500/20 transition flex-shrink-0">
+            <i data-lucide="send" class="w-5 h-5"></i>
+          </button>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. OPTIONAL CLOUD / FIREBASE SETTINGS MODAL                           -->
+  <!-- ===================================================================== -->
+  <div id="cloud-settings-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-tg-nightSidebar rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-200 dark:border-gray-700">
+      <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-tg-blue"></i>
+          <h3 class="font-bold text-base" data-i18n="cloud_modal_title">Sinxronizatsiya va Global Cloud</h3>
+        </div>
+        <button onclick="closeCloudSettingsModal()" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs sm:text-sm">
+        <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300">
+          <p class="font-bold" data-i18n="local_sync_active_title">✅ Ichki Real-Time tizim faol!</p>
+          <p class="text-xs mt-1 leading-relaxed" data-i18n="local_sync_active_desc">
+            Hech qanday sozlamasiz brauzerda yangi tab ochib, ikkinchi raqam bilan kiring — ikki akkaunt o‘rtasida xabarlar, qo‘ng‘iroq va Story’lar jonli ishlaydi.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1" data-i18n="firebase_url_label">
+            Ixtiyoriy: Global internet (Netlify) uchun Firebase Realtime Database URL
+          </label>
+          <input type="url" id="firebase-rtdb-url-input" placeholder="https://your-project-default-rtdb.firebaseio.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover border border-gray-200 dark:border-gray-700 text-xs focus:outline-none focus:ring-2 focus:ring-tg-blue" />
+          <p class="text-[11px] text-gray-400 mt-1" data-i18n="firebase_url_hint">
+            Bo‘sh qoldirsangiz, o‘rnatilgan tezkor sinxronizatsiya ishlayveradi.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button onclick="clearFirebaseCloudUrl()" class="px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-tg-nightHover text-xs font-semibold hover:bg-gray-200 dark:hover:bg-gray-700 transition" data-i18n="reset_btn">
+            Tozalash
+          </button>
+          <button onclick="saveFirebaseCloudUrl()" class="px-4 py-2 rounded-xl bg-tg-blue hover:bg-tg-blueDark text-white text-xs font-semibold shadow transition" data-i18n="save_btn">
+            Saqlash
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. GLOBAL ONLINE DIRECTORY MODAL (REAL CONNECTED USERS)               -->
+  <!-- ===================================================================== -->
+  <div id="global-directory-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-tg-nightSidebar rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col max-h-[82vh]">
+      <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="globe" class="w-4 h-4 text-tg-blue"></i>
+            <span data-i18n="dir_modal_title">Ulangan foydalanuvchilar</span>
+          </h3>
+          <p class="text-[11px] text-gray-500 dark:text-gray-400" data-i18n="dir_modal_sub">Messenjerga ro‘yxatdan o‘tgan haqiqiy odamlar</p>
+        </div>
+        <button onclick="closeGlobalDirectoryModal()" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="global-directory-list" class="p-3 overflow-y-auto space-y-1.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. CIRCULAR VIDEO NOTE RECORDER MODAL (WEBCAM + CANVAS FALLBACK)      -->
+  <!-- ===================================================================== -->
+  <div id="video-note-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="bg-white dark:bg-tg-nightSidebar rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border border-gray-200/50 dark:border-gray-700/60 space-y-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-tg-blue flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          <span data-i18n="vnote_title">Yumaloq video xabar</span>
+        </span>
+        <button onclick="closeVideoNoteRecorder()" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover text-gray-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Circular Viewfinder -->
+      <div class="relative mx-auto w-56 h-56 flex items-center justify-center">
+        <div id="vnote-recording-ring" class="absolute inset-0 rounded-full border-4 border-rose-500 hidden animate-pulse-ring"></div>
+        <div class="w-52 h-52 rounded-full overflow-hidden bg-gray-900 relative shadow-xl border-2 border-tg-blue flex items-center justify-center">
+          <video id="vnote-live-video" autoplay muted playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+          <canvas id="vnote-fallback-canvas" width="240" height="240" class="hidden w-full h-full object-cover"></canvas>
+        </div>
+        <div class="absolute -bottom-2 bg-rose-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+          <span id="vnote-timer">00:00</span> / 00:12
+        </div>
+      </div>
+
+      <p id="vnote-status-label" class="text-xs text-gray-500 dark:text-gray-400" data-i18n="vnote_ready">
+        Kamera tayyor • Tugmani bosib yozing
+      </p>
+
+      <div class="flex items-center justify-center gap-3 pt-1">
+        <button onclick="closeVideoNoteRecorder()" class="px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-700 transition" data-i18n="cancel_btn">
+          Bekor qilish
+        </button>
+        <button id="vnote-action-btn" onclick="toggleVideoNoteRecording()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-lg shadow-rose-500/30 flex items-center gap-2 transition">
+          <i data-lucide="circle-dot" class="w-4 h-4"></i>
+          <span id="vnote-action-text" data-i18n="vnote_start">Yozishni boshlash</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 6. AUDIO & VIDEO CALL MODAL (SYNCED RINGING + LIVE WEBCAM)            -->
+  <!-- ===================================================================== -->
+  <div id="call-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-950/95 backdrop-blur-xl p-4 text-white">
+    <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-slate-800/90 to-slate-950/95 border border-white/10 p-6 sm:p-8 flex flex-col items-center justify-between min-h-[540px] shadow-2xl relative overflow-hidden">
+      
+      <!-- Video Stage -->
+      <div id="call-video-stage" class="hidden absolute inset-0 z-0 bg-slate-900">
+        <video id="call-local-video" autoplay muted playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/60"></div>
+      </div>
+
+      <!-- Top Call Info -->
+      <div class="relative z-10 text-center mt-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur text-xs font-medium text-blue-200 mb-4">
+          <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i> UzGram Call
+        </span>
+
+        <div id="call-avatar-wrapper" class="relative mx-auto w-28 h-28 mb-4">
+          <div class="absolute inset-0 rounded-full bg-tg-blue/30 animate-pulse-ring"></div>
+          <div id="call-contact-avatar" class="relative w-28 h-28 rounded-full flex items-center justify-center text-3xl font-bold shadow-2xl border-2 border-white/25 overflow-hidden"></div>
+        </div>
+
+        <h2 id="call-contact-name" class="text-2xl font-bold tracking-tight drop-shadow">---</h2>
+        <p id="call-status-text" class="text-sm text-blue-300 font-medium mt-1 drop-shadow">---</p>
+        <p id="call-timer-text" class="text-lg font-mono font-bold text-emerald-400 mt-1 hidden drop-shadow">00:00</p>
+      </div>
+
+      <!-- Bottom Call Controls -->
+      <div class="relative z-10 w-full">
+        <!-- Incoming Call Buttons -->
+        <div id="incoming-call-actions" class="hidden flex items-center justify-center gap-8 mb-2">
+          <button onclick="rejectIncomingCall()" class="flex flex-col items-center gap-1.5">
+            <div class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center shadow-xl shadow-rose-600/40 transition">
+              <i data-lucide="phone-off" class="w-7 h-7"></i>
+            </div>
+            <span class="text-xs font-semibold text-gray-200" data-i18n="call_decline">Rad etish</span>
+          </button>
+
+          <button onclick="acceptIncomingCall()" class="flex flex-col items-center gap-1.5">
+            <div class="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 flex items-center justify-center shadow-xl shadow-emerald-500/40 animate-bounce transition">
+              <i data-lucide="phone" class="w-7 h-7"></i>
+            </div>
+            <span class="text-xs font-semibold text-gray-200" data-i18n="call_accept">Javob berish</span>
+          </button>
+        </div>
+
+        <!-- Active / Outgoing Call Controls -->
+        <div id="active-call-actions" class="space-y-4">
+          <div class="flex items-center justify-center gap-6">
+            <button onclick="toggleCallMute()" class="flex flex-col items-center gap-1.5">
+              <div id="call-mute-circle" class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur flex items-center justify-center transition">
+                <i id="call-mute-icon" data-lucide="mic" class="w-6 h-6"></i>
+              </div>
+              <span class="text-[11px] text-gray-200" data-i18n="mic_label">Mikrofon</span>
+            </button>
+
+            <button onclick="toggleCallCamera()" class="flex flex-col items-center gap-1.5">
+              <div id="call-cam-circle" class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur flex items-center justify-center transition">
+                <i id="call-cam-icon" data-lucide="video" class="w-6 h-6"></i>
+              </div>
+              <span class="text-[11px] text-gray-200" data-i18n="cam_label">Kamera</span>
+            </button>
+          </div>
+
+          <div class="flex justify-center">
+            <button onclick="endCall(true)" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-xl shadow-rose-600/40 transition transform hover:scale-105">
+              <i data-lucide="phone-off" class="w-7 h-7"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. CREATE STORY MODAL & STORY VIEWER WITH LIKES                       -->
+  <!-- ===================================================================== -->
+  <div id="create-story-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+    <div class="bg-white dark:bg-tg-nightSidebar rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-200 dark:border-gray-700">
+      <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+        <h3 class="font-bold text-base" data-i18n="menu_new_story">Yangi Story joylash</h3>
+        <button onclick="closeCreateStoryModal()" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 bg-gray-100 dark:bg-tg-nightHover rounded-xl">
+          <button id="story-tab-text" onclick="switchStoryCreatorTab('text')" class="py-2 rounded-lg text-xs font-semibold bg-white dark:bg-tg-nightSidebar shadow text-tg-blue transition" data-i18n="story_tab_text">
+            Matnli Story
+          </button>
+          <button id="story-tab-media" onclick="switchStoryCreatorTab('media')" class="py-2 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 transition" data-i18n="story_tab_media">
+            Rasm / Video
+          </button>
+        </div>
+
+        <div id="story-text-editor" class="space-y-3">
+          <div id="story-preview-card" class="h-56 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 p-6 flex items-center justify-center text-center text-white shadow-inner">
+            <p id="story-preview-text" class="text-lg font-bold break-words">UzGram ✨</p>
+          </div>
+          <div class="flex items-center justify-center gap-2">
+            <button onclick="setStoryGradient('from-blue-600 via-indigo-600 to-purple-700')" class="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-purple-700"></button>
+            <button onclick="setStoryGradient('from-emerald-500 via-teal-600 to-cyan-700')" class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-500 to-cyan-700"></button>
+            <button onclick="setStoryGradient('from-rose-500 via-pink-600 to-orange-500')" class="w-7 h-7 rounded-full bg-gradient-to-br from-rose-500 to-orange-500"></button>
+            <button onclick="setStoryGradient('from-amber-500 via-orange-600 to-red-600')" class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-500 to-red-600"></button>
+            <button onclick="setStoryGradient('from-slate-800 via-gray-900 to-black')" class="w-7 h-7 rounded-full bg-gradient-to-br from-slate-800 to-black"></button>
+          </div>
+          <input type="text" id="story-text-input" maxlength="120" value="UzGram ✨"
+            oninput="document.getElementById('story-preview-text').textContent = this.value || '...'"
+            class="w-full px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover text-sm focus:outline-none focus:ring-2 focus:ring-tg-blue" />
+        </div>
+
+        <div id="story-media-editor" class="hidden space-y-3">
+          <label for="story-file-input" class="h-56 rounded-2xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex flex-col items-center justify-center cursor-pointer hover:border-tg-blue transition overflow-hidden relative bg-gray-50 dark:bg-tg-nightHover">
+            <div id="story-media-placeholder" class="text-center p-4">
+              <i data-lucide="image-plus" class="w-10 h-10 text-tg-blue mx-auto mb-2"></i>
+              <p class="text-sm font-semibold" data-i18n="select_media_prompt">Rasm yoki video tanlang</p>
+            </div>
+            <img id="story-media-img-preview" class="hidden w-full h-full object-cover" />
+            <video id="story-media-vid-preview" class="hidden w-full h-full object-cover" muted loop autoplay></video>
+          </label>
+          <input type="file" id="story-file-input" accept="image/*,video/*" class="hidden" onchange="handleStoryMediaSelect(event)" />
+          <input type="text" id="story-caption-input" data-i18n-placeholder="caption_placeholder" placeholder="Izoh..."
+            class="w-full px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-tg-nightHover text-sm focus:outline-none focus:ring-2 focus:ring-tg-blue" />
+        </div>
+
+        <button onclick="publishStory()" class="w-full py-3 rounded-xl bg-tg-blue hover:bg-tg-blueDark text-white font-semibold text-sm shadow-lg shadow-blue-500/25 transition" data-i18n="publish_story_btn">
+          Story'ni ulashish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Story Viewer -->
+  <div id="story-viewer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/95 backdrop-blur-lg p-0 sm:p-4">
+    <div class="relative w-full h-full sm:max-w-md sm:h-[86vh] sm:rounded-3xl overflow-hidden bg-gray-900 shadow-2xl flex flex-col justify-between select-none"
+      ondblclick="toggleStoryLike(true)">
+      
+      <div class="relative z-20 p-3 pt-4 bg-gradient-to-b from-black/75 to-transparent">
+        <div id="story-progress-bars" class="flex gap-1.5 mb-3"></div>
+        <div class="flex items-center justify-between text-white">
+          <div class="flex items-center gap-2.5">
+            <div id="sv-avatar" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs overflow-hidden border border-white/40"></div>
+            <div>
+              <p id="sv-name" class="text-sm font-bold leading-tight"></p>
+              <p id="sv-time" class="text-[11px] text-gray-300"></p>
+            </div>
+          </div>
+          <button onclick="closeStoryViewer()" class="p-2 rounded-full hover:bg-white/20 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="sv-content-stage" class="absolute inset-0 flex items-center justify-center"></div>
+
+      <div class="absolute inset-y-20 inset-x-0 z-10 flex">
+        <div onclick="prevStory()" class="w-1/3 h-full cursor-pointer"></div>
+        <div onclick="nextStory()" class="w-2/3 h-full cursor-pointer"></div>
+      </div>
+
+      <div id="sv-floating-hearts" class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"></div>
+
+      <div class="relative z-20 p-4 bg-gradient-to-t from-black/85 via-black/50 to-transparent text-white space-y-3">
+        <p id="sv-caption" class="text-sm text-center font-medium drop-shadow"></p>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-white/15 backdrop-blur px-3 py-1.5 rounded-full text-xs font-semibold">
+            <i data-lucide="eye" class="w-4 h-4 text-blue-300"></i>
+            <span id="sv-views-count">0</span>
+          </div>
+
+          <div class="flex-1 flex items-center bg-white/15 backdrop-blur rounded-full px-3 py-1">
+            <input type="text" id="sv-reply-input" data-i18n-placeholder="reply_placeholder" placeholder="Javob yozish..."
+              onkeydown="if(event.key === 'Enter') sendStoryReply()"
+              class="bg-transparent text-xs text-white placeholder-gray-300 focus:outline-none w-full" />
+            <button onclick="sendStoryReply()" class="text-blue-300 hover:text-white pl-1">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <button onclick="toggleStoryLike(false)" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 backdrop-blur px-3.5 py-1.5 rounded-full transition active:scale-125">
+            <span id="sv-heart-icon" class="text-lg leading-none">🤍</span>
+            <span id="sv-likes-count" class="text-xs font-bold">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <button class="absolute top-4 right-4 p-2.5 rounded-full bg-white/15 text-white hover:bg-white/25">
+      <i data-lucide="x" class="w-6 h-6"></i>
+    </button>
+    <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- Contact Info Modal -->
+  <div id="contact-info-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-tg-nightSidebar rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-gray-200 dark:border-gray-700">
+      <div class="p-6 text-center relative">
+        <button onclick="closeContactInfo()" class="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-tg-nightHover">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <div id="ci-avatar" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center text-white text-2xl font-bold shadow-md overflow-hidden"></div>
+        <h3 id="ci-name" class="text-lg font-bold mt-3">---</h3>
+        <p id="ci-status" class="text-xs text-emerald-500 font-medium">---</p>
+      </div>
+      <div class="px-6 pb-6 space-y-2.5 text-sm">
+        <div class="p-3 rounded-2xl bg-gray-50 dark:bg-tg-nightHover">
+          <p class="text-[11px] text-gray-400">@nickname</p>
+          <p id="ci-nickname" class="font-semibold text-tg-blue">@---</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-gray-50 dark:bg-tg-nightHover">
+          <p class="text-[11px] text-gray-400" data-i18n="phone_label">Telefon raqam</p>
+          <p id="ci-phone" class="font-semibold mt-0.5">+998 ---</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-gray-50 dark:bg-tg-nightHover">
+          <p class="text-[11px] text-gray-400">Bio</p>
+          <p id="ci-bio" class="font-medium mt-0.5">---</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HYBRID REAL-TIME ENGINE (BROADCASTCHANNEL + LOCALSTORAGE + OPTIONAL   -->
+  <!-- FIREBASE RTDB REST SYNC — ZERO ERRORS, ZERO FAKE USERS)               -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (UZBEK & RUSSIAN)
+    // =========================================================================
+    const I18N = {
+      uz: {
+        global_realtime_tag: "Real-Time Global Messenjer",
+        auth_phone_title: "Telefon raqamingiz",
+        auth_phone_sub: "Mamlakat kodini tanlang va telefon raqamingizni kiriting. Sizga tasdiqlash kodi yuboriladi.",
+        country_label: "Mamlakat",
+        phone_label: "Telefon raqam",
+        send_code_btn: "Kod yuborish",
+        real_users_only: "Faqat haqiqiy foydalanuvchilar",
+        change_phone: "O‘zgartirish",
+        enter_5digit_code: "SMS orqali kelgan 5 xonali kodni kiriting",
+        wrong_code_error: "Kod noto‘g‘ri yubordingiz",
+        verify_code_btn: "Kodni tasdiqlash",
+        resend_code_btn: "Kodni qayta yuborish",
+        sms_copy_fill: "Nusxalash / Kiritish",
+        sms_msg_prefix: "UzGram tasdiqlash kodi:",
+        auth_profile_title: "Profilingizni yarating",
+        auth_profile_sub: "Boshqa odamlar sizni topishi uchun ism va noyob @nickname kiriting.",
+        profile_photo_label: "Profil rasmi va rangi",
+        first_name_label: "Ism *",
+        last_name_label: "Familiya",
+        unique_nick_label: "Takrorlanmas @nickname *",
+        min_4_chars: "kamida 4 belgi",
+        bio_label: "O‘zingiz haqingizda (Bio)",
+        finish_reg_btn: "Messenjerga kirish",
+        nick_taken: "❌ Bu nickname band",
+        nick_available: "✅ Bu @nickname bo‘sh!",
+        nick_short: "⚠️ Kamida 4 ta belgi kiriting",
+        menu_new_story: "Yangi Story joylash",
+        menu_global_users: "Ulangan foydalanuvchilar",
+        menu_cloud_settings: "Global Cloud / Firebase",
+        menu_language: "Til / Язык",
+        menu_dark_mode: "Tungi rejim",
+        menu_logout: "Akkauntdan chiqish",
+        search_placeholder: "@nickname yoki telefon...",
+        global_search_title: "Qidiruv natijalari",
+        empty_chat_title: "Haqiqiy foydalanuvchilar bilan bog‘laning",
+        empty_chat_sub: "Bu yerda sun’iy odamlar yo‘q. Yuqoridagi qidiruv orqali @nickname kiriting yoki tarmoqqa ulangan odamlarni oching.",
+        view_online_users_btn: "Ulangan odamlarni ko‘rish",
+        msg_input_placeholder: "Xabar yozing...",
+        dir_modal_title: "Ulangan foydalanuvchilar",
+        dir_modal_sub: "Messenjerga ro‘yxatdan o‘tgan haqiqiy odamlar",
+        no_other_users: "Hozircha boshqa foydalanuvchi ulanmagan. Brauzerda yangi tab (oyna) ochib boshqa raqam bilan kiring!",
+        no_chats_yet: "Hali xabarlar yo‘q. Suhbatni boshlash uchun xabar yozing!",
+        online: "onlayn",
+        offline_recently: "yaqinda onlayn edi",
+        typing: "yozmoqda...",
+        my_story: "Mening Story'im",
+        story_tab_text: "Matnli Story",
+        story_tab_media: "Rasm / Video",
+        select_media_prompt: "Rasm yoki video tanlang",
+        caption_placeholder: "Izoh...",
+        publish_story_btn: "Story'ni ulashish",
+        reply_placeholder: "Javob yozish...",
+        vnote_title: "Yumaloq video xabar",
+        vnote_ready: "Kamera tayyor • Tugmani bosib yozing",
+        vnote_recording: "Yozilmoqda... Tugatish uchun bosing",
+        vnote_fallback_ready: "Simulyatsiya kamerasi tayyor • Tugmani bosib yozing",
+        vnote_start: "Yozishni boshlash",
+        vnote_stop_send: "To‘xtatish va yuborish",
+        cancel_btn: "Bekor qilish",
+        call_calling: "Chaqirilmoqda...",
+        call_incoming_audio: "Kiruvchi audio qo‘ng‘iroq...",
+        call_incoming_video: "Kiruvchi video qo‘ng‘iroq...",
+        call_decline: "Rad etish",
+        call_accept: "Javob berish",
+        mic_label: "Mikrofon",
+        cam_label: "Kamera",
+        write_btn: "Yozish",
+        phone_invalid: "Iltimos, to‘g‘ri telefon raqam kiriting!",
+        enter_first_name: "Iltimos, ismingizni kiriting!",
+        theme_on: "Yoqilgan",
+        theme_off: "O‘chiq",
+        cloud_modal_title: "Sinxronizatsiya va Global Cloud",
+        local_sync_active_title: "✅ Ichki Real-Time tizim faol!",
+        local_sync_active_desc: "Hech qanday sozlamasiz brauzerda yangi tab ochib, ikkinchi raqam bilan kiring — ikki akkaunt o‘rtasida xabarlar, qo‘ng‘iroq va Story’lar jonli ishlaydi.",
+        firebase_url_label: "Ixtiyoriy: Global internet (Netlify) uchun Firebase Realtime Database URL",
+        firebase_url_hint: "Bo‘sh qoldirsangiz, o‘rnatilgan tezkor sinxronizatsiya ishlayveradi.",
+        reset_btn: "Tozalash",
+        save_btn: "Saqlash",
+        call_ended_log: "Qo‘ng‘iroq yakunlandi"
+      },
+      ru: {
+        global_realtime_tag: "Глобальный мессенджер в реальном времени",
+        auth_phone_title: "Ваш номер телефона",
+        auth_phone_sub: "Выберите код страны и введите номер телефона. Мы отправим вам код подтверждения.",
+        country_label: "Страна",
+        phone_label: "Номер телефона",
+        send_code_btn: "Отправить код",
+        real_users_only: "Только реальные пользователи",
+        change_phone: "Изменить",
+        enter_5digit_code: "Введите 5-значный код из SMS",
+        wrong_code_error: "Вы ввели неверный код",
+        verify_code_btn: "Подтвердить код",
+        resend_code_btn: "Отправить код повторно",
+        sms_copy_fill: "Копировать / Ввести",
+        sms_msg_prefix: "Код подтверждения UzGram:",
+        auth_profile_title: "Создайте профиль",
+        auth_profile_sub: "Укажите имя и уникальный @nickname, чтобы другие люди могли найти вас.",
+        profile_photo_label: "Фото и цвет профиля",
+        first_name_label: "Имя *",
+        last_name_label: "Фамилия",
+        unique_nick_label: "Уникальный @nickname *",
+        min_4_chars: "минимум 4 символа",
+        bio_label: "О себе (Bio)",
+        finish_reg_btn: "Войти в мессенджер",
+        nick_taken: "❌ Этот nickname занят",
+        nick_available: "✅ Этот @nickname свободен!",
+        nick_short: "⚠️ Введите минимум 4 символа",
+        menu_new_story: "Опубликовать Story",
+        menu_global_users: "Подключенные пользователи",
+        menu_cloud_settings: "Global Cloud / Firebase",
+        menu_language: "Язык / Til",
+        menu_dark_mode: "Ночной режим",
+        menu_logout: "Выйти из аккаунта",
+        search_placeholder: "@nickname или телефон...",
+        global_search_title: "Результаты поиска",
+        empty_chat_title: "Общайтесь с реальными людьми",
+        empty_chat_sub: "Здесь нет ботов и ИИ. Введите @nickname в поиске или откройте список подключенных пользователей.",
+        view_online_users_btn: "Показать подключенных людей",
+        msg_input_placeholder: "Написать сообщение...",
+        dir_modal_title: "Подключенные пользователи",
+        dir_modal_sub: "Реальные люди, зарегистрированные в мессенджере",
+        no_other_users: "Пока других пользователей нет. Откройте новую вкладку в браузере и войдите с другим номером!",
+        no_chats_yet: "Сообщений пока нет. Напишите первое сообщение!",
+        online: "в сети",
+        offline_recently: "был(а) недавно",
+        typing: "печатает...",
+        my_story: "Моя история",
+        story_tab_text: "Текстовая Story",
+        story_tab_media: "Фото / Видео",
+        select_media_prompt: "Выберите фото или видео",
+        caption_placeholder: "Подпись...",
+        publish_story_btn: "Опубликовать Story",
+        reply_placeholder: "Ответить...",
+        vnote_title: "Круглое видеосообщение",
+        vnote_ready: "Камера готова • Нажмите для записи",
+        vnote_recording: "Идёт запись... Нажмите для отправки",
+        vnote_fallback_ready: "Симуляция камеры готова • Нажмите для записи",
+        vnote_start: "Начать запись",
+        vnote_stop_send: "Остановить и отправить",
+        cancel_btn: "Отмена",
+        call_calling: "Вызов...",
+        call_incoming_audio: "Входящий аудиозвонок...",
+        call_incoming_video: "Входящий видеозвонок...",
+        call_decline: "Отклонить",
+        call_accept: "Ответить",
+        mic_label: "Микрофон",
+        cam_label: "Камера",
+        write_btn: "Написать",
+        phone_invalid: "Пожалуйста, введите корректный номер телефона!",
+        enter_first_name: "Пожалуйста, введите ваше имя!",
+        theme_on: "Вкл",
+        theme_off: "Выкл",
+        cloud_modal_title: "Синхронизация и Global Cloud",
+        local_sync_active_title: "✅ Встроенная Real-Time система активна!",
+        local_sync_active_desc: "Без каких-либо настроек откройте новую вкладку в браузере и войдите с другим номером — чаты, звонки и Story работают в реальном времени.",
+        firebase_url_label: "Необязательно: Firebase Realtime Database URL для глобального интернета",
+        firebase_url_hint: "Если оставить пустым, работает встроенная мгновенная синхронизация.",
+        reset_btn: "Очистить",
+        save_btn: "Сохранить",
+        call_ended_log: "Звонок завершён"
+      }
+    };
+
+    // =========================================================================
+    // 2. HYBRID REAL-TIME DATABASE ENGINE (ZERO CONFIG + OPTIONAL FIREBASE RTDB)
+    // =========================================================================
+    const STORAGE_KEY = 'uzgram_hybrid_db_v1';
+    const CLOUD_URL_KEY = 'uzgram_firebase_rtdb_url';
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('uzgram_realtime_channel') : null;
+
+    function getEmptyDB() {
+      return {
+        users: {},     // { phoneId: { id, phone, name, nickname, bio, color, avatar, online, lastSeenMs } }
+        messages: {},  // { roomId: [ { id, senderId, type, text, mediaUrl, duration, time, createdAtMs, read, replyTo } ] }
+        stories: [],   // [ { id, userId, type, text, gradient, mediaUrl, caption, time, createdAtMs, views, likedBy, viewedBy } ]
+        typing: {},    // { roomId: { userId: timestamp } }
+        calls: {}      // { callId: { id, callerId, calleeId, mode, status, createdAtMs } }
+      };
+    }
+
+    function readLocalDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getEmptyDB();
+        const parsed = JSON.parse(raw);
+        return {
+          users: parsed.users || {},
+          messages: parsed.messages || {},
+          stories: parsed.stories || [],
+          typing: parsed.typing || {},
+          calls: parsed.calls || {}
+        };
+      } catch (e) {
+        return getEmptyDB();
+      }
+    }
+
+    function writeLocalDB(dbObj, broadcast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dbObj));
+        if (broadcast && channel) {
+          channel.postMessage({ type: 'DB_SYNC', timestamp: Date.now() });
+        }
+        syncToOptionalFirebase(dbObj);
+      } catch (e) {
+        console.warn('Storage quota warning:', e);
+        showToast('Xotira chegarasiga yetdi (kichikroq fayl tanlang)', 'error');
+      }
+    }
+
+    // Optional External Firebase RTDB REST Sync (if user adds URL in Settings)
+    let firebaseCloudUrl = localStorage.getItem(CLOUD_URL_KEY) || '';
+    let cloudPollInterval = null;
+
+    async function syncToOptionalFirebase(dbObj) {
+      if (!firebaseCloudUrl) return;
+      const cleanUrl = firebaseCloudUrl.replace(/\/+$/, '');
+      try {
+        await fetch(`${cleanUrl}/uzgram.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(dbObj)
+        });
+      } catch (e) {
+        // Silent fallback to local real-time sync
+      }
+    }
+
+    async function pullFromOptionalFirebase() {
+      if (!firebaseCloudUrl) return;
+      const cleanUrl = firebaseCloudUrl.replace(/\/+$/, '');
+      try {
+        const res = await fetch(`${cleanUrl}/uzgram.json`);
+        if (!res.ok) return;
+        const remoteData = await res.json();
+        if (remoteData && typeof remoteData === 'object') {
+          const local = readLocalDB();
+          const merged = {
+            users: { ...local.users, ...(remoteData.users || {}) },
+            messages: { ...local.messages, ...(remoteData.messages || {}) },
+            stories: remoteData.stories || local.stories,
+            typing: { ...local.typing, ...(remoteData.typing || {}) },
+            calls: { ...local.calls, ...(remoteData.calls || {}) }
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          onRealtimeDataUpdated();
+        }
+      } catch (e) {}
+    }
+
+    function startCloudPollingIfConfigured() {
+      clearInterval(cloudPollInterval);
+      if (firebaseCloudUrl) {
+        pullFromOptionalFirebase();
+        cloudPollInterval = setInterval(pullFromOptionalFirebase, 2500);
+        const badge = document.getElementById('sync-status-badge');
+        if (badge) badge.textContent = '● Global Cloud + Live';
+        const dMode = document.getElementById('drawer-sync-mode');
+        if (dMode) dMode.textContent = 'Global Cloud';
+      }
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & INITIALIZATION
+    // =========================================================================
+    let state = {
+      lang: 'uz',
+      theme: 'light',
+      currentUser: null,
+      activeChatUserId: null
+    };
+
+    let pendingPhoneNormalized = '';
+    let pendingPhoneFormatted = '';
+    let generatedSmsCode = '';
+    let regSelectedColor = 'from-blue-500 to-cyan-400';
+    let regAvatarDataUrl = null;
+    let isNicknameAvailable = false;
+    let replyingToMessage = null;
+
+    // Story state
+    let storyCreatorMode = 'text';
+    let storySelectedGradient = 'from-blue-600 via-indigo-600 to-purple-700';
+    let storyMediaData = null;
+    let activeStoryGroupUserId = null;
+    let activeStoryIndex = 0;
+    let storyTimerInterval = null;
+    let storyProgressValue = 0;
+
+    // Circular Video Note state
+    let vnoteStream = null;
+    let vnoteMediaRecorder = null;
+    let vnoteChunks = [];
+    let vnoteIsRecording = false;
+    let vnoteTimerInt = null;
+    let vnoteSeconds = 0;
+    let vnoteFallbackAnimId = null;
+
+    // Call state
+    let activeCallId = null;
+    let activeCallRemoteUserId = null;
+    let activeCallMode = 'audio';
+    let localCallStream = null;
+    let callTimerInterval = null;
+    let callSeconds = 0;
+    let callIsMuted = false;
+    let callIsCamOn = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupOtpInputs();
+      applyLanguageUI();
+      startCloudPollingIfConfigured();
+      lucide.createIcons();
+
+      // Listen for real-time updates from other browser tabs/windows
+      if (channel) {
+        channel.onmessage = () => onRealtimeDataUpdated();
+      }
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY) onRealtimeDataUpdated();
+      });
+
+      // Restore session on reload if active in current tab
+      const savedSessionId = sessionStorage.getItem('uzgram_active_user_id');
+      if (savedSessionId) {
+        const dbObj = readLocalDB();
+        if (dbObj.users[savedSessionId]) {
+          loginIntoAccount(dbObj.users[savedSessionId]);
+        }
+      }
+    });
+
+    function onRealtimeDataUpdated() {
+      // Re-check nickname availability if user is on registration screen
+      const nickInput = document.getElementById('reg-nickname');
+      if (nickInput && !document.getElementById('auth-step-3').classList.contains('hidden')) {
+        validateGlobalNickname(nickInput.value);
+      }
+
+      if (!state.currentUser) return;
+
+      const dbObj = readLocalDB();
+      // Refresh current user record
+      if (dbObj.users[state.currentUser.id]) {
+        state.currentUser = dbObj.users[state.currentUser.id];
+      }
+
+      const otherUsers = Object.values(dbObj.users).filter(u => u.id !== state.currentUser.id);
+      document.getElementById('online-users-count-badge').textContent = otherUsers.length;
+
+      renderStoriesStrip();
+      renderChatList(document.getElementById('global-search-input').value);
+      renderGlobalDirectory();
+
+      if (state.activeChatUserId) {
+        markIncomingMessagesAsRead(state.activeChatUserId);
+        updateActiveChatHeader();
+        renderMessages();
+      }
+
+      // Live update open Story viewer
+      if (activeStoryGroupUserId) {
+        const group = dbObj.stories.filter(s => s.userId === activeStoryGroupUserId);
+        const cur = group[activeStoryIndex];
+        if (cur) {
+          document.getElementById('sv-views-count').textContent = cur.views || 1;
+          updateStoryLikeUI(cur);
+        }
+      }
+
+      // Check incoming / active call state across tabs
+      syncCallStateAcrossTabs(dbObj);
+    }
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.uz[key] || key;
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      applyLanguageUI();
+      if (state.currentUser) {
+        renderStoriesStrip();
+        renderChatList(document.getElementById('global-search-input').value);
+        renderGlobalDirectory();
+        if (state.activeChatUserId) {
+          updateActiveChatHeader();
+          renderMessages();
+        }
+      }
+    }
+
+    function toggleLanguageQuick() {
+      setLanguage(state.lang === 'uz' ? 'ru' : 'uz');
+    }
+
+    function applyLanguageUI() {
+      document.documentElement.lang = state.lang;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (key) el.textContent = t(key);
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (key) el.placeholder = t(key);
+      });
+
+      const isUz = state.lang === 'uz';
+      const authUz = document.getElementById('auth-lang-uz');
+      const authRu = document.getElementById('auth-lang-ru');
+      if (authUz && authRu) {
+        authUz.className = isUz ? 'px-2.5 py-1 rounded-lg bg-white text-tg-blue shadow transition' : 'px-2.5 py-1 rounded-lg text-white/85 hover:text-white transition';
+        authRu.className = !isUz ? 'px-2.5 py-1 rounded-lg bg-white text-tg-blue shadow transition' : 'px-2.5 py-1 rounded-lg text-white/85 hover:text-white transition';
+      }
+
+      const drUz = document.getElementById('drawer-lang-uz');
+      const drRu = document.getElementById('drawer-lang-ru');
+      if (drUz && drRu) {
+        drUz.className = isUz ? 'px-2 py-1 rounded-md bg-white dark:bg-tg-blue text-tg-blue dark:text-white shadow' : 'px-2 py-1 rounded-md text-gray-600 dark:text-gray-300';
+        drRu.className = !isUz ? 'px-2 py-1 rounded-md bg-white dark:bg-tg-blue text-tg-blue dark:text-white shadow' : 'px-2 py-1 rounded-md text-gray-600 dark:text-gray-300';
+      }
+
+      const headerLangBtn = document.getElementById('header-lang-btn');
+      if (headerLangBtn) headerLangBtn.textContent = state.lang.toUpperCase();
+
+      updateThemeBadge();
+    }
+
+    // =========================================================================
+    // 4. PHONE NUMBER + SMS VERIFICATION + UNIQUE @NICKNAME REGISTRATION
+    // =========================================================================
+    function updatePhonePlaceholder() {
+      const sel = document.getElementById('country-select');
+      const opt = sel.options[sel.selectedIndex];
+      document.getElementById('phone-prefix-badge').textContent = sel.value;
+      document.getElementById('phone-number-input').placeholder = opt.getAttribute('data-placeholder') || '';
+    }
+
+    function sendSmsVerificationCode() {
+      const codePrefix = document.getElementById('country-select').value;
+      const rawDigits = document.getElementById('phone-number-input').value.replace(/\D/g, '');
+
+      if (rawDigits.length < 7) {
+        showToast(t('phone_invalid'), 'error');
+        document.getElementById('phone-number-input').focus();
+        return;
+      }
+
+      pendingPhoneNormalized = (codePrefix + rawDigits).replace('+', 'p');
+      pendingPhoneFormatted = `${codePrefix} ${document.getElementById('phone-number-input').value.trim()}`;
+      generatedSmsCode = String(Math.floor(10000 + Math.random() * 90000));
+
+      document.getElementById('auth-step-1').classList.add('hidden');
+      document.getElementById('auth-step-2').classList.remove('hidden');
+      document.getElementById('verifying-phone-display').textContent = pendingPhoneFormatted;
+      document.getElementById('sms-error-msg').classList.add('hidden');
+
+      clearOtpBoxes();
+      showIncomingSmsBanner(generatedSmsCode);
+    }
+
+    function resendSmsCode() {
+      generatedSmsCode = String(Math.floor(10000 + Math.random() * 90000));
+      clearOtpBoxes();
+      document.getElementById('sms-error-msg').classList.add('hidden');
+      showIncomingSmsBanner(generatedSmsCode);
+    }
+
+    function showIncomingSmsBanner(code) {
+      const banner = document.getElementById('sms-banner');
+      document.getElementById('sms-banner-text').textContent = `${t('sms_msg_prefix')} ${code}`;
+      document.getElementById('sms-code-badge').textContent = code;
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function hideSmsBanner() {
+      document.getElementById('sms-banner').classList.add('hidden');
+    }
+
+    function copyAndFillSmsCode() {
+      // Copy using execCommand for iframe compatibility
+      const temp = document.createElement('textarea');
+      temp.value = generatedSmsCode;
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(temp);
+
+      const digits = document.querySelectorAll('.otp-digit');
+      generatedSmsCode.split('').forEach((ch, idx) => {
+        if (digits[idx]) digits[idx].value = ch;
+      });
+      hideSmsBanner();
+      verifySmsCode();
+    }
+
+    function setupOtpInputs() {
+      const digits = document.querySelectorAll('.otp-digit');
+      digits.forEach((input, idx) => {
+        input.addEventListener('input', (e) => {
+          e.target.value = e.target.value.replace(/\D/g, '');
+          document.getElementById('sms-error-msg').classList.add('hidden');
+          if (e.target.value && idx < digits.length - 1) {
+            digits[idx + 1].focus();
+          }
+          if (idx === digits.length - 1 && e.target.value) {
+            verifySmsCode();
+          }
+        });
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+            digits[idx - 1].focus();
+          } else if (e.key === 'Enter') {
+            verifySmsCode();
+          }
+        });
+      });
+    }
+
+    function clearOtpBoxes() {
+      const digits = document.querySelectorAll('.otp-digit');
+      digits.forEach(d => d.value = '');
+      if (digits[0]) digits[0].focus();
+    }
+
+    function backToPhoneStep() {
+      hideSmsBanner();
+      document.getElementById('auth-step-2').classList.add('hidden');
+      document.getElementById('auth-step-1').classList.remove('hidden');
+    }
+
+    function verifySmsCode() {
+      const digits = document.querySelectorAll('.otp-digit');
+      const entered = Array.from(digits).map(d => d.value).join('');
+
+      if (entered.length < 5 || entered !== generatedSmsCode) {
+        const errBox = document.getElementById('sms-error-msg');
+        document.getElementById('sms-error-text').textContent = t('wrong_code_error');
+        errBox.classList.remove('hidden');
+
+        const wrapper = document.getElementById('otp-boxes-wrapper');
+        wrapper.classList.remove('animate-shake');
+        void wrapper.offsetWidth;
+        wrapper.classList.add('animate-shake');
+        lucide.createIcons();
+        return;
+      }
+
+      hideSmsBanner();
+
+      const dbObj = readLocalDB();
+      if (dbObj.users[pendingPhoneNormalized]) {
+        // Existing account -> login immediately
+        loginIntoAccount(dbObj.users[pendingPhoneNormalized]);
+      } else {
+        // New phone number -> Step 3 Profile & Unique @nickname setup
+        document.getElementById('auth-step-2').classList.add('hidden');
+        document.getElementById('auth-step-3').classList.remove('hidden');
+        document.getElementById('auth-step-title').textContent = t('auth_profile_title');
+        document.getElementById('auth-step-subtitle').textContent = t('auth_profile_sub');
+        lucide.createIcons();
+      }
+    }
+
+    function selectRegColor(gradientClass) {
+      regSelectedColor = gradientClass;
+      if (!regAvatarDataUrl) {
+        document.getElementById('reg-avatar-preview').className =
+          `w-16 h-16 rounded-full bg-gradient-to-tr ${regSelectedColor} flex items-center justify-center text-white text-xl font-bold shadow-md overflow-hidden`;
+      }
+    }
+
+    function updateRegPreviewInitials() {
+      if (regAvatarDataUrl) return;
+      const f = document.getElementById('reg-first-name').value.trim();
+      const l = document.getElementById('reg-last-name').value.trim();
+      document.getElementById('reg-avatar-preview').textContent = getInitials(`${f} ${l}`.trim() || 'UZ');
+    }
+
+    function handleRegAvatarUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 220, 0.8, (dataUrl) => {
+        regAvatarDataUrl = dataUrl;
+        document.getElementById('reg-avatar-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+      });
+    }
+
+    function validateGlobalNickname(rawVal) {
+      const inputEl = document.getElementById('reg-nickname');
+      let cleaned = rawVal.replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+      if (inputEl.value !== cleaned) inputEl.value = cleaned;
+
+      const feedback = document.getElementById('nickname-feedback');
+      const iconEl = document.getElementById('nickname-status-icon');
+      const submitBtn = document.getElementById('reg-submit-btn');
+
+      if (!cleaned) {
+        isNicknameAvailable = false;
+        feedback.textContent = '';
+        iconEl.innerHTML = '';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      if (cleaned.length < 4) {
+        isNicknameAvailable = false;
+        feedback.textContent = t('nick_short');
+        feedback.className = 'text-xs mt-1.5 min-h-[18px] font-medium text-amber-500';
+        iconEl.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 text-amber-500"></i>`;
+        submitBtn.disabled = true;
+        lucide.createIcons();
+        return;
+      }
+
+      const fullNick = '@' + cleaned;
+      const dbObj = readLocalDB();
+      const taken = Object.values(dbObj.users).some(u => (u.nickname || '').toLowerCase() === fullNick);
+
+      if (taken) {
+        isNicknameAvailable = false;
+        feedback.textContent = t('nick_taken');
+        feedback.className = 'text-xs mt-1.5 min-h-[18px] font-bold text-rose-500';
+        iconEl.innerHTML = `<i data-lucide="x-circle" class="w-4 h-4 text-rose-500"></i>`;
+        submitBtn.disabled = true;
+      } else {
+        isNicknameAvailable = true;
+        feedback.textContent = t('nick_available');
+        feedback.className = 'text-xs mt-1.5 min-h-[18px] font-bold text-emerald-500';
+        iconEl.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>`;
+        submitBtn.disabled = false;
+      }
+      lucide.createIcons();
+    }
+
+    function completeProfileRegistration() {
+      const firstName = document.getElementById('reg-first-name').value.trim();
+      const lastName = document.getElementById('reg-last-name').value.trim();
+      const nickClean = document.getElementById('reg-nickname').value.trim().toLowerCase();
+      const bio = document.getElementById('reg-bio').value.trim();
+
+      if (!firstName) {
+        showToast(t('enter_first_name'), 'error');
+        return;
+      }
+
+      const fullNick = '@' + nickClean;
+      const dbObj = readLocalDB();
+      if (!isNicknameAvailable || Object.values(dbObj.users).some(u => u.nickname.toLowerCase() === fullNick)) {
+        showToast(t('nick_taken'), 'error');
+        return;
+      }
+
+      const fullName = `${firstName} ${lastName}`.trim();
+      const newUserObj = {
+        id: pendingPhoneNormalized,
+        phone: pendingPhoneFormatted,
+        name: fullName,
+        nickname: fullNick,
+        bio: bio || 'UzGram',
+        color: regSelectedColor,
+        avatar: regAvatarDataUrl || null,
+        online: true,
+        lastSeenMs: Date.now()
+      };
+
+      dbObj.users[pendingPhoneNormalized] = newUserObj;
+      writeLocalDB(dbObj);
+      loginIntoAccount(newUserObj);
+    }
+
+    function loginIntoAccount(userObj) {
+      state.currentUser = userObj;
+      sessionStorage.setItem('uzgram_active_user_id', userObj.id);
+
+      const dbObj = readLocalDB();
+      if (dbObj.users[userObj.id]) {
+        dbObj.users[userObj.id].online = true;
+        dbObj.users[userObj.id].lastSeenMs = Date.now();
+        writeLocalDB(dbObj);
+      }
+
+      window.addEventListener('beforeunload', () => {
+        if (!state.currentUser) return;
+        const latest = readLocalDB();
+        if (latest.users[state.currentUser.id]) {
+          latest.users[state.currentUser.id].online = false;
+          latest.users[state.currentUser.id].lastSeenMs = Date.now();
+          writeLocalDB(latest);
+        }
+      });
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      const appShell = document.getElementById('app-shell');
+      appShell.classList.remove('hidden');
+      appShell.classList.add('flex');
+
+      updateDrawerProfileUI();
+      onRealtimeDataUpdated();
+      lucide.createIcons();
+    }
+
+    function logoutUser() {
+      if (state.currentUser) {
+        const dbObj = readLocalDB();
+        if (dbObj.users[state.currentUser.id]) {
+          dbObj.users[state.currentUser.id].online = false;
+          dbObj.users[state.currentUser.id].lastSeenMs = Date.now();
+          writeLocalDB(dbObj);
+        }
+      }
+      sessionStorage.removeItem('uzgram_active_user_id');
+      location.reload();
+    }
+
+    // =========================================================================
+    // 5. CLOUD SETTINGS MODAL (OPTIONAL FIREBASE RTDB URL)
+    // =========================================================================
+    function openCloudSettingsModal() {
+      document.getElementById('firebase-rtdb-url-input').value = firebaseCloudUrl;
+      const modal = document.getElementById('cloud-settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeCloudSettingsModal() {
+      const modal = document.getElementById('cloud-settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveFirebaseCloudUrl() {
+      const val = document.getElementById('firebase-rtdb-url-input').value.trim();
+      firebaseCloudUrl = val;
+      if (val) {
+        localStorage.setItem(CLOUD_URL_KEY, val);
+        startCloudPollingIfConfigured();
+        showToast('Global Firebase URL ulandi!', 'success');
+      } else {
+        localStorage.removeItem(CLOUD_URL_KEY);
+        clearInterval(cloudPollInterval);
+      }
+      closeCloudSettingsModal();
+    }
+
+    function clearFirebaseCloudUrl() {
+      document.getElementById('firebase-rtdb-url-input').value = '';
+      firebaseCloudUrl = '';
+      localStorage.removeItem(CLOUD_URL_KEY);
+      clearInterval(cloudPollInterval);
+      closeCloudSettingsModal();
+    }
+
+    // =========================================================================
+    // 6. REAL USERS DIRECTORY, @NICKNAME SEARCH & CHAT LIST
+    // =========================================================================
+    function getChatRoomId(id1, id2) {
+      return [id1, id2].sort().join('__');
+    }
+
+    function handleSearch(val) {
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (val.trim().length > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+      renderChatList(val);
+    }
+
+    function clearSearch() {
+      document.getElementById('global-search-input').value = '';
+      handleSearch('');
+    }
+
+    function openGlobalDirectoryModal() {
+      renderGlobalDirectory();
+      const modal = document.getElementById('global-directory-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeGlobalDirectoryModal() {
+      const modal = document.getElementById('global-directory-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderGlobalDirectory() {
+      const container = document.getElementById('global-directory-list');
+      if (!container || !state.currentUser) return;
+
+      const dbObj = readLocalDB();
+      const others = Object.values(dbObj.users).filter(u => u.id !== state.currentUser.id);
+
+      if (others.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+            ${t('no_other_users')}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = others.map(u => `
+        <div onclick="closeGlobalDirectoryModal(); openRealChat('${u.id}');"
+          class="flex items-center justify-between p-2.5 rounded-2xl hover:bg-gray-100 dark:hover:bg-tg-nightHover cursor-pointer transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="relative flex-shrink-0">
+              ${renderAvatarHTML(u, 'w-11 h-11 text-sm')}
+              ${u.online ? `<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-tg-nightSidebar"></span>` : ''}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">${escapeHTML(u.name)}</p>
+              <p class="text-xs text-tg-blue font-semibold truncate">${escapeHTML(u.nickname)} • <span class="text-gray-400 font-normal">${escapeHTML(u.phone || '')}</span></p>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-tg-blue text-white text-xs font-semibold flex-shrink-0">${t('write_btn')}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderChatList(searchQuery = '') {
+      const listEl = document.getElementById('chat-list');
+      const globalResultsBox = document.getElementById('global-users-results');
+      const globalUsersList = document.getElementById('global-users-list');
+      if (!listEl || !state.currentUser) return;
+
+      const dbObj = readLocalDB();
+      const q = searchQuery.trim().toLowerCase();
+      const others = Object.values(dbObj.users).filter(u => u.id !== state.currentUser.id);
+
+      if (q.length > 0) {
+        const matched = others.filter(u =>
+          (u.nickname || '').toLowerCase().includes(q) ||
+          (u.name || '').toLowerCase().includes(q) ||
+          (u.phone || '').toLowerCase().includes(q)
+        );
+        globalResultsBox.classList.remove('hidden');
+        if (matched.length > 0) {
+          globalUsersList.innerHTML = matched.map(u => `
+            <div onclick="openRealChat('${u.id}'); clearSearch();"
+              class="flex items-center justify-between p-2 rounded-xl hover:bg-white dark:hover:bg-tg-nightHover cursor-pointer transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${renderAvatarHTML(u, 'w-9 h-9 text-xs')}
+                <div class="min-w-0">
+                  <p class="text-xs font-bold truncate">${escapeHTML(u.name)}</p>
+                  <p class="text-[11px] text-tg-blue font-medium truncate">${escapeHTML(u.nickname)} • ${escapeHTML(u.phone || '')}</p>
+                </div>
+              </div>
+              <span class="text-[11px] px-2.5 py-1 rounded-full bg-tg-blue text-white font-semibold">${t('write_btn')}</span>
+            </div>
+          `).join('');
+        } else {
+          globalUsersList.innerHTML = `<p class="text-xs text-gray-500 py-1 px-2">---</p>`;
+        }
+      } else {
+        globalResultsBox.classList.add('hidden');
+      }
+
+      if (others.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-tg-nightHover text-gray-400 flex items-center justify-center mx-auto">
+              <i data-lucide="user-plus" class="w-6 h-6"></i>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+              ${t('no_other_users')}
+            </p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Sort users by latest message timestamp
+      const sortedOthers = [...others].sort((a, b) => {
+        const msgsA = dbObj.messages[getChatRoomId(state.currentUser.id, a.id)] || [];
+        const msgsB = dbObj.messages[getChatRoomId(state.currentUser.id, b.id)] || [];
+        const lastA = msgsA.length ? msgsA[msgsA.length - 1].createdAtMs : 0;
+        const lastB = msgsB.length ? msgsB[msgsB.length - 1].createdAtMs : 0;
+        return lastB - lastA;
+      });
+
+      listEl.innerHTML = sortedOthers.map(user => {
+        const isActive = state.activeChatUserId === user.id;
+        const roomId = getChatRoomId(state.currentUser.id, user.id);
+        const roomMsgs = dbObj.messages[roomId] || [];
+        const lastMsg = roomMsgs[roomMsgs.length - 1];
+        const unreadCount = roomMsgs.filter(m => m.senderId === user.id && !m.read).length;
+
+        let previewText = `${escapeHTML(user.nickname)} • ${escapeHTML(user.bio || '')}`;
+        let timeText = user.online ? t('online') : '';
+
+        if (lastMsg) {
+          timeText = lastMsg.time || '';
+          const prefix = lastMsg.senderId === state.currentUser.id ? '✓ ' : '';
+          if (lastMsg.type === 'image') previewText = prefix + '🖼️ Photo';
+          else if (lastMsg.type === 'video') previewText = prefix + '🎬 Video';
+          else if (lastMsg.type === 'videonote') previewText = prefix + '🎥 Video Note';
+          else previewText = prefix + escapeHTML(lastMsg.text || '');
+        }
+
+        return `
+          <div onclick="openRealChat('${user.id}')"
+            class="px-3.5 py-3 flex items-center gap-3 cursor-pointer transition ${isActive ? 'bg-tg-blue text-white dark:bg-tg-nightActive' : 'hover:bg-gray-50 dark:hover:bg-tg-nightHover'}">
+            <div class="relative flex-shrink-0">
+              ${renderAvatarHTML(user, 'w-12 h-12 text-sm')}
+              ${user.online ? `<span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ${isActive ? 'ring-tg-blue dark:ring-tg-nightActive' : 'ring-white dark:ring-tg-nightSidebar'}"></span>` : ''}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-bold text-sm truncate">${escapeHTML(user.name)}</h4>
+                <span class="text-[11px] flex-shrink-0 ${isActive ? 'text-blue-100' : (user.online && !lastMsg ? 'text-emerald-500 font-semibold' : 'text-gray-400')}">${timeText}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-0.5">
+                <p class="text-xs truncate ${isActive ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'}">${previewText}</p>
+                ${unreadCount > 0 ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full ${isActive ? 'bg-white text-tg-blue' : 'bg-tg-blue text-white'} text-[11px] font-bold flex items-center justify-center flex-shrink-0">${unreadCount}</span>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. REAL-TIME MESSAGING, READ RECEIPTS, TYPING, PHOTOS, VIDEOS & VIDEO NOTES
+    // =========================================================================
+    function openRealChat(targetUserId) {
+      const dbObj = readLocalDB();
+      const targetUser = dbObj.users[targetUserId];
+      if (!targetUser || !state.currentUser) return;
+
+      state.activeChatUserId = targetUserId;
+      cancelReply();
+
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebar-panel').classList.add('hidden');
+        const chatPanel = document.getElementById('chat-panel');
+        chatPanel.classList.remove('hidden');
+        chatPanel.classList.add('flex');
+      }
+
+      document.getElementById('empty-chat-state').classList.add('hidden');
+      const activeContainer = document.getElementById('active-chat-container');
+      activeContainer.classList.remove('hidden');
+      activeContainer.classList.add('flex');
+
+      markIncomingMessagesAsRead(targetUserId);
+      updateActiveChatHeader();
+      renderChatList(document.getElementById('global-search-input').value);
+      renderMessages();
+      lucide.createIcons();
+    }
+
+    function markIncomingMessagesAsRead(targetUserId) {
+      if (!state.currentUser || !targetUserId) return;
+      const dbObj = readLocalDB();
+      const roomId = getChatRoomId(state.currentUser.id, targetUserId);
+      const msgs = dbObj.messages[roomId] || [];
+      let changed = false;
+
+      msgs.forEach(m => {
+        if (m.senderId === targetUserId && !m.read) {
+          m.read = true;
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        dbObj.messages[roomId] = msgs;
+        writeLocalDB(dbObj);
+      }
+    }
+
+    function updateActiveChatHeader() {
+      const dbObj = readLocalDB();
+      const user = dbObj.users[state.activeChatUserId];
+      if (!user || !state.currentUser) return;
+
+      document.getElementById('chat-header-avatar').innerHTML = renderAvatarHTML(user, 'w-10 h-10 text-sm');
+      document.getElementById('chat-header-name').textContent = user.name;
+      document.getElementById('chat-header-nickname').textContent = user.nickname;
+
+      const roomId = getChatRoomId(state.currentUser.id, user.id);
+      const typingAt = (dbObj.typing[roomId] && dbObj.typing[roomId][user.id]) || 0;
+      const isTyping = (Date.now() - typingAt) < 3000;
+
+      const dot = document.getElementById('chat-header-online-dot');
+      const statusEl = document.getElementById('chat-header-status');
+
+      if (isTyping) {
+        dot.classList.remove('hidden');
+        statusEl.textContent = t('typing');
+        statusEl.className = 'text-xs text-tg-blue font-bold truncate animate-pulse';
+      } else if (user.online) {
+        dot.classList.remove('hidden');
+        statusEl.textContent = t('online');
+        statusEl.className = 'text-xs text-tg-blue font-medium truncate';
+      } else {
+        dot.classList.add('hidden');
+        statusEl.textContent = t('offline_recently');
+        statusEl.className = 'text-xs text-gray-500 dark:text-gray-400 truncate';
+      }
+    }
+
+    function closeMobileChat() {
+      state.activeChatUserId = null;
+      document.getElementById('chat-panel').classList.add('hidden');
+      document.getElementById('chat-panel').classList.remove('flex');
+      document.getElementById('sidebar-panel').classList.remove('hidden');
+      renderChatList();
+    }
+
+    function broadcastTypingStatus() {
+      if (!state.currentUser || !state.activeChatUserId) return;
+      const dbObj = readLocalDB();
+      const roomId = getChatRoomId(state.currentUser.id, state.activeChatUserId);
+      if (!dbObj.typing[roomId]) dbObj.typing[roomId] = {};
+      dbObj.typing[roomId][state.currentUser.id] = Date.now();
+      writeLocalDB(dbObj);
+    }
+
+    function pushMessage(targetUserId, payload) {
+      if (!state.currentUser || !targetUserId) return;
+      const dbObj = readLocalDB();
+      const roomId = getChatRoomId(state.currentUser.id, targetUserId);
+      if (!dbObj.messages[roomId]) dbObj.messages[roomId] = [];
+
+      const msgData = {
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        senderId: state.currentUser.id,
+        time: new Date().toTimeString().slice(0, 5),
+        createdAtMs: Date.now(),
+        read: false,
+        replyTo: replyingToMessage ? { ...replyingToMessage } : null,
+        ...payload
+      };
+
+      cancelReply();
+      if (dbObj.typing[roomId]) {
+        dbObj.typing[roomId][state.currentUser.id] = 0;
+      }
+
+      dbObj.messages[roomId].push(msgData);
+      writeLocalDB(dbObj);
+      renderChatList(document.getElementById('global-search-input').value);
+      renderMessages();
+    }
+
+    function sendTextMessage() {
+      const input = document.getElementById('message-input');
+      const text = input.value.trim();
+      if (!text || !state.activeChatUserId) return;
+      input.value = '';
+      document.getElementById('emoji-popover').classList.add('hidden');
+      pushMessage(state.activeChatUserId, { type: 'text', text });
+    }
+
+    function handleMediaFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !state.activeChatUserId) return;
+
+      if (file.type.startsWith('image/')) {
+        compressImageFile(file, 720, 0.78, (dataUrl) => {
+          pushMessage(state.activeChatUserId, { type: 'image', mediaUrl: dataUrl, text: '' });
+        });
+      } else if (file.type.startsWith('video/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          pushMessage(state.activeChatUserId, { type: 'video', mediaUrl: e.target.result, text: '' });
+        };
+        reader.readAsDataURL(file);
+      }
+      event.target.value = '';
+    }
+
+    function renderMessages() {
+      const container = document.getElementById('messages-container');
+      if (!container || !state.currentUser || !state.activeChatUserId) return;
+
+      const dbObj = readLocalDB();
+      const roomId = getChatRoomId(state.currentUser.id, state.activeChatUserId);
+      const msgs = dbObj.messages[roomId] || [];
+
+      if (msgs.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex items-center justify-center">
+            <div class="bg-white/85 dark:bg-tg-nightSidebar/85 backdrop-blur px-5 py-3.5 rounded-2xl text-center max-w-xs shadow">
+              <p class="text-xs font-medium text-gray-600 dark:text-gray-300">${t('no_chats_yet')}</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = msgs.map(msg => {
+        const isOut = msg.senderId === state.currentUser.id;
+        const bubbleClass = isOut
+          ? 'bg-tg-dayBubbleOut dark:bg-tg-nightBubbleOut text-gray-900 dark:text-white rounded-2xl rounded-br-sm ml-auto'
+          : 'bg-tg-dayBubbleIn dark:bg-tg-nightBubbleIn text-gray-900 dark:text-white rounded-2xl rounded-bl-sm mr-auto';
+
+        const checkMark = isOut
+          ? `<span class="${msg.read ? 'text-sky-500 dark:text-sky-300' : 'text-gray-400'} font-bold ml-1">${msg.read ? '✓✓' : '✓'}</span>`
+          : '';
+
+        const replyBlock = msg.replyTo ? `
+          <div class="mb-1.5 pl-2 border-l-2 border-tg-blue text-[11px] opacity-80 bg-black/5 dark:bg-white/5 rounded-r px-2 py-1">
+            <p class="font-bold text-tg-blue">${escapeHTML(msg.replyTo.senderName)}</p>
+            <p class="truncate">${escapeHTML(msg.replyTo.text)}</p>
+          </div>
+        ` : '';
+
+        if (msg.type === 'videonote') {
+          return `
+            <div class="flex flex-col ${isOut ? 'items-end' : 'items-start'} msg-pop">
+              <div class="video-note-circle border-[3px] ${isOut ? 'border-emerald-400 dark:border-tg-blue' : 'border-white dark:border-gray-700'} bg-black cursor-pointer"
+                onclick="toggleVideoNotePlay(this)">
+                <video src="${msg.mediaUrl}" playsinline loop muted class="w-full h-full object-cover"></video>
+                <div class="vnote-overlay absolute inset-0 bg-black/25 flex items-center justify-center transition">
+                  <div class="w-11 h-11 rounded-full bg-black/55 text-white flex items-center justify-center backdrop-blur-sm">
+                    <i data-lucide="play" class="w-5 h-5 fill-white"></i>
+                  </div>
+                </div>
+                <span class="absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  🎥 ${msg.duration || '00:05'}
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1 px-2 py-0.5 rounded-full bg-white/80 dark:bg-tg-nightSidebar/80 text-[10px] text-gray-500 dark:text-gray-400 shadow-sm">
+                <span>${msg.time || ''}</span>
+                ${checkMark}
+              </div>
+            </div>
+          `;
+        }
+
+        let mediaContent = '';
+        if (msg.type === 'image') {
+          mediaContent = `<img src="${msg.mediaUrl}" onclick="openLightbox('${msg.mediaUrl}')" class="rounded-xl max-h-72 w-auto object-cover cursor-pointer mb-1" />`;
+        } else if (msg.type === 'video') {
+          mediaContent = `<video src="${msg.mediaUrl}" controls playsinline class="rounded-xl max-h-72 w-full bg-black mb-1"></video>`;
+        }
+
+        return `
+          <div class="flex ${isOut ? 'justify-end' : 'justify-start'} msg-pop group">
+            <div class="${bubbleClass} px-3.5 py-2 shadow-sm max-w-[82%] sm:max-w-[68%] relative">
+              ${replyBlock}
+              ${mediaContent}
+              ${msg.text ? `<p class="text-sm leading-relaxed break-words whitespace-pre-wrap">${escapeHTML(msg.text)}</p>` : ''}
+              <div class="flex items-center justify-end gap-1 mt-1 text-[10px] opacity-65 select-none">
+                <button onclick="setReplyTo('${msg.id}')" class="opacity-0 group-hover:opacity-100 hover:text-tg-blue mr-1.5 transition">
+                  ${t('reply_placeholder')}
+                </button>
+                <span>${msg.time || ''}</span>
+                ${checkMark}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.scrollTop = container.scrollHeight;
+      lucide.createIcons();
+    }
+
+    function toggleVideoNotePlay(wrapper) {
+      const video = wrapper.querySelector('video');
+      const overlay = wrapper.querySelector('.vnote-overlay');
+      if (video.paused) {
+        video.muted = false;
+        video.play();
+        overlay.classList.add('opacity-0');
+      } else {
+        video.pause();
+        overlay.classList.remove('opacity-0');
+      }
+    }
+
+    function toggleEmojiPicker() {
+      document.getElementById('emoji-popover').classList.toggle('hidden');
+    }
+
+    function insertEmoji(emoji) {
+      const input = document.getElementById('message-input');
+      input.value += emoji;
+      input.focus();
+    }
+
+    function setReplyTo(msgId) {
+      const dbObj = readLocalDB();
+      const roomId = getChatRoomId(state.currentUser.id, state.activeChatUserId);
+      const msg = (dbObj.messages[roomId] || []).find(m => m.id === msgId);
+      if (!msg) return;
+      const sender = dbObj.users[msg.senderId];
+      replyingToMessage = {
+        senderName: sender ? sender.name : 'User',
+        text: msg.text || (msg.type === 'image' ? '🖼️' : msg.type === 'videonote' ? '🎥' : '🎬')
+      };
+      document.getElementById('reply-to-name').textContent = replyingToMessage.senderName;
+      document.getElementById('reply-to-text').textContent = replyingToMessage.text;
+      document.getElementById('reply-banner').classList.remove('hidden');
+      document.getElementById('message-input').focus();
+    }
+
+    function cancelReply() {
+      replyingToMessage = null;
+      document.getElementById('reply-banner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 8. CIRCULAR VIDEO NOTE RECORDER (WEBCAM + ANIMATED CANVAS FALLBACK)
+    // =========================================================================
+    async function openVideoNoteRecorder() {
+      if (!state.activeChatUserId) return;
+      const modal = document.getElementById('video-note-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      vnoteIsRecording = false;
+      vnoteSeconds = 0;
+      vnoteChunks = [];
+      document.getElementById('vnote-timer').textContent = '00:00';
+      document.getElementById('vnote-action-text').textContent = t('vnote_start');
+      document.getElementById('vnote-recording-ring').classList.add('hidden');
+
+      const liveVid = document.getElementById('vnote-live-video');
+      const fallbackCanvas = document.getElementById('vnote-fallback-canvas');
+
+      try {
+        vnoteStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 240, height: 240, facingMode: 'user' },
+          audio: true
+        });
+        liveVid.classList.remove('hidden');
+        fallbackCanvas.classList.add('hidden');
+        liveVid.srcObject = vnoteStream;
+        document.getElementById('vnote-status-label').textContent = t('vnote_ready');
+      } catch (err) {
+        // Fallback animated canvas stream if camera is unavailable/blocked
+        liveVid.classList.add('hidden');
+        fallbackCanvas.classList.remove('hidden');
+        startCanvasFallbackPreview(fallbackCanvas);
+        vnoteStream = fallbackCanvas.captureStream(24);
+        document.getElementById('vnote-status-label').textContent = t('vnote_fallback_ready');
+      }
+      lucide.createIcons();
+    }
+
+    function startCanvasFallbackPreview(canvas) {
+      const ctx = canvas.getContext('2d');
+      let frame = 0;
+      function draw() {
+        frame++;
+        const grad = ctx.createLinearGradient(0, 0, 240, 240);
+        grad.addColorStop(0, '#3390ec');
+        grad.addColorStop(1, '#8b5cf6');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 240, 240);
+
+        ctx.beginPath();
+        ctx.arc(120, 120, 60 + Math.sin(frame * 0.1) * 14, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(getInitials(state.currentUser ? state.currentUser.name : 'UZ'), 120, 120);
+
+        vnoteFallbackAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function toggleVideoNoteRecording() {
+      if (!vnoteStream) return;
+      if (!vnoteIsRecording) {
+        vnoteIsRecording = true;
+        vnoteSeconds = 0;
+        vnoteChunks = [];
+        document.getElementById('vnote-recording-ring').classList.remove('hidden');
+        document.getElementById('vnote-action-text').textContent = t('vnote_stop_send');
+        document.getElementById('vnote-status-label').textContent = t('vnote_recording');
+
+        vnoteMediaRecorder = new MediaRecorder(vnoteStream);
+        vnoteMediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) vnoteChunks.push(e.data);
+        };
+        vnoteMediaRecorder.onstop = () => {
+          const blob = new Blob(vnoteChunks, { type: 'video/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const durStr = `00:${String(Math.max(1, vnoteSeconds)).padStart(2, '0')}`;
+            pushMessage(state.activeChatUserId, {
+              type: 'videonote',
+              mediaUrl: reader.result,
+              duration: durStr
+            });
+          };
+          reader.readAsDataURL(blob);
+          cleanupVideoNote();
+        };
+        vnoteMediaRecorder.start();
+
+        vnoteTimerInt = setInterval(() => {
+          vnoteSeconds++;
+          document.getElementById('vnote-timer').textContent = `00:${String(vnoteSeconds).padStart(2, '0')}`;
+          if (vnoteSeconds >= 12) stopVideoNoteRecording();
+        }, 1000);
+      } else {
+        stopVideoNoteRecording();
+      }
+    }
+
+    function stopVideoNoteRecording() {
+      clearInterval(vnoteTimerInt);
+      if (vnoteMediaRecorder && vnoteMediaRecorder.state !== 'inactive') {
+        vnoteMediaRecorder.stop();
+      } else {
+        cleanupVideoNote();
+      }
+    }
+
+    function closeVideoNoteRecorder() {
+      clearInterval(vnoteTimerInt);
+      if (vnoteMediaRecorder && vnoteMediaRecorder.state !== 'inactive') {
+        vnoteMediaRecorder.onstop = null;
+        vnoteMediaRecorder.stop();
+      }
+      cleanupVideoNote();
+    }
+
+    function cleanupVideoNote() {
+      vnoteIsRecording = false;
+      cancelAnimationFrame(vnoteFallbackAnimId);
+      if (vnoteStream) {
+        vnoteStream.getTracks().forEach(tr => tr.stop());
+        vnoteStream = null;
+      }
+      const modal = document.getElementById('video-note-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 9. AUDIO & VIDEO CALLS SYNCED ACROSS TABS + LIVE WEBCAM PREVIEW
+    // =========================================================================
+    function initiateCall(mode) {
+      if (!state.activeChatUserId || !state.currentUser) return;
+      const dbObj = readLocalDB();
+      const targetUser = dbObj.users[state.activeChatUserId];
+      if (!targetUser) return;
+
+      const callId = 'call_' + Date.now();
+      activeCallId = callId;
+      activeCallRemoteUserId = targetUser.id;
+      activeCallMode = mode;
+      callIsMuted = false;
+      callIsCamOn = mode === 'video';
+
+      dbObj.calls[callId] = {
+        id: callId,
+        callerId: state.currentUser.id,
+        calleeId: targetUser.id,
+        mode,
+        status: 'ringing',
+        createdAtMs: Date.now()
+      };
+      writeLocalDB(dbObj);
+
+      openCallModalUI(targetUser, mode, false);
+      if (mode === 'video') enableCallCameraPreview();
+    }
+
+    function syncCallStateAcrossTabs(dbObj) {
+      if (!state.currentUser) return;
+      const callsList = Object.values(dbObj.calls || {});
+
+      // 1. Check if someone is calling me right now
+      if (!activeCallId) {
+        const incoming = callsList.find(c =>
+          c.calleeId === state.currentUser.id &&
+          c.status === 'ringing' &&
+          (Date.now() - c.createdAtMs) < 30000
+        );
+        if (incoming) {
+          activeCallId = incoming.id;
+          activeCallRemoteUserId = incoming.callerId;
+          activeCallMode = incoming.mode;
+          callIsMuted = false;
+          callIsCamOn = incoming.mode === 'video';
+          const caller = dbObj.users[incoming.callerId] || { name: incoming.callerId, color: 'from-blue-500 to-cyan-400' };
+          openCallModalUI(caller, incoming.mode, true);
+        }
+        return;
+      }
+
+      // 2. Monitor active call status
+      const currentCall = dbObj.calls[activeCallId];
+      if (!currentCall || currentCall.status === 'ended') {
+        endCall(false);
+      } else if (currentCall.status === 'connected' && !callTimerInterval) {
+        document.getElementById('incoming-call-actions').classList.add('hidden');
+        document.getElementById('active-call-actions').classList.remove('hidden');
+        startCallTimer();
+      }
+    }
+
+    function acceptIncomingCall() {
+      if (!activeCallId) return;
+      const dbObj = readLocalDB();
+      if (dbObj.calls[activeCallId]) {
+        dbObj.calls[activeCallId].status = 'connected';
+        writeLocalDB(dbObj);
+      }
+      document.getElementById('incoming-call-actions').classList.add('hidden');
+      document.getElementById('active-call-actions').classList.remove('hidden');
+      if (activeCallMode === 'video') enableCallCameraPreview();
+      startCallTimer();
+    }
+
+    function rejectIncomingCall() {
+      endCall(true);
+    }
+
+    async function enableCallCameraPreview() {
+      const stage = document.getElementById('call-video-stage');
+      stage.classList.remove('hidden');
+      try {
+        localCallStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        document.getElementById('call-local-video').srcObject = localCallStream;
+      } catch (e) {
+        // Fallback gradient stage if webcam blocked
+      }
+    }
+
+    function openCallModalUI(remoteUser, mode, isIncoming) {
+      const modal = document.getElementById('call-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('call-contact-avatar').innerHTML = renderAvatarHTML(remoteUser, 'w-28 h-28 text-3xl');
+      document.getElementById('call-contact-name').textContent = remoteUser.name;
+      document.getElementById('call-timer-text').classList.add('hidden');
+      document.getElementById('call-status-text').classList.remove('hidden');
+
+      if (isIncoming) {
+        document.getElementById('call-status-text').textContent = mode === 'video' ? t('call_incoming_video') : t('call_incoming_audio');
+        document.getElementById('incoming-call-actions').classList.remove('hidden');
+        document.getElementById('active-call-actions').classList.add('hidden');
+      } else {
+        document.getElementById('call-status-text').textContent = t('call_calling');
+        document.getElementById('incoming-call-actions').classList.add('hidden');
+        document.getElementById('active-call-actions').classList.remove('hidden');
+      }
+
+      if (mode !== 'video') {
+        document.getElementById('call-video-stage').classList.add('hidden');
+      }
+      updateCallButtonsUI();
+      lucide.createIcons();
+    }
+
+    function startCallTimer() {
+      clearInterval(callTimerInterval);
+      callSeconds = 0;
+      document.getElementById('call-status-text').classList.add('hidden');
+      const timerEl = document.getElementById('call-timer-text');
+      timerEl.classList.remove('hidden');
+      timerEl.textContent = '00:00';
+
+      callTimerInterval = setInterval(() => {
+        callSeconds++;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+        const s = String(callSeconds % 60).padStart(2, '0');
+        timerEl.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function toggleCallMute() {
+      callIsMuted = !callIsMuted;
+      updateCallButtonsUI();
+    }
+
+    async function toggleCallCamera() {
+      callIsCamOn = !callIsCamOn;
+      if (callIsCamOn) {
+        await enableCallCameraPreview();
+      } else {
+        document.getElementById('call-video-stage').classList.add('hidden');
+        if (localCallStream) {
+          localCallStream.getTracks().forEach(tr => tr.stop());
+          localCallStream = null;
+        }
+      }
+      updateCallButtonsUI();
+    }
+
+    function updateCallButtonsUI() {
+      const muteCircle = document.getElementById('call-mute-circle');
+      const muteIcon = document.getElementById('call-mute-icon');
+      muteCircle.className = callIsMuted
+        ? 'w-14 h-14 rounded-full bg-rose-600 text-white flex items-center justify-center transition'
+        : 'w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur flex items-center justify-center transition';
+      muteIcon.setAttribute('data-lucide', callIsMuted ? 'mic-off' : 'mic');
+
+      const camCircle = document.getElementById('call-cam-circle');
+      const camIcon = document.getElementById('call-cam-icon');
+      camCircle.className = callIsCamOn
+        ? 'w-14 h-14 rounded-full bg-tg-blue text-white flex items-center justify-center transition'
+        : 'w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur flex items-center justify-center transition';
+      camIcon.setAttribute('data-lucide', callIsCamOn ? 'video' : 'video-off');
+      lucide.createIcons();
+    }
+
+    function endCall(notifyOthers = true) {
+      const durStr = document.getElementById('call-timer-text').textContent || '00:00';
+      const wasConnected = Boolean(callTimerInterval);
+      const remoteId = activeCallRemoteUserId;
+
+      clearInterval(callTimerInterval);
+      callTimerInterval = null;
+
+      if (notifyOthers && activeCallId) {
+        const dbObj = readLocalDB();
+        if (dbObj.calls[activeCallId]) {
+          dbObj.calls[activeCallId].status = 'ended';
+          writeLocalDB(dbObj);
+        }
+        if (wasConnected && remoteId) {
+          pushMessage(remoteId, {
+            type: 'text',
+            text: `📞 ${t('call_ended_log')} (${durStr})`
+          });
+        }
+      }
+
+      if (localCallStream) {
+        localCallStream.getTracks().forEach(tr => tr.stop());
+        localCallStream = null;
+      }
+
+      activeCallId = null;
+      activeCallRemoteUserId = null;
+
+      const modal = document.getElementById('call-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 10. STORIES & LIKE SYSTEM
+    // =========================================================================
+    function renderStoriesStrip() {
+      const strip = document.getElementById('stories-strip');
+      if (!strip || !state.currentUser) return;
+
+      const dbObj = readLocalDB();
+      const me = state.currentUser;
+      const grouped = {};
+      (dbObj.stories || []).forEach(st => {
+        if (!grouped[st.userId]) grouped[st.userId] = [];
+        grouped[st.userId].push(st);
+      });
+
+      const myStories = grouped[me.id] || [];
+      const hasMyStory = myStories.length > 0;
+
+      let html = `
+        <div class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer group w-16">
+          <div class="relative" onclick="${hasMyStory ? `openStoryViewer('${me.id}')` : 'openCreateStoryModal()'}">
+            <div class="rounded-full ${hasMyStory ? 'story-ring-unseen' : 'p-0.5 border-2 border-dashed border-tg-blue/60'}">
+              <div class="bg-white dark:bg-tg-nightSidebar p-0.5 rounded-full">
+                ${renderAvatarHTML(me, 'w-12 h-12 text-sm')}
+              </div>
+            </div>
+            <button onclick="event.stopPropagation(); openCreateStoryModal();"
+              class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-tg-blue text-white flex items-center justify-center ring-2 ring-white dark:ring-tg-nightSidebar shadow">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <span class="text-[11px] font-medium truncate w-full text-center text-gray-700 dark:text-gray-300">${t('my_story')}</span>
+        </div>
+      `;
+
+      Object.keys(grouped).forEach(uid => {
+        if (uid === me.id) return;
+        const user = dbObj.users[uid];
+        if (!user) return;
+        const stories = grouped[uid];
+        const allSeen = stories.every(s => (s.viewedBy || []).includes(me.id));
+
+        html += `
+          <div onclick="openStoryViewer('${uid}')" class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer group w-16">
+            <div class="rounded-full ${allSeen ? 'story-ring-seen' : 'story-ring-unseen'} transition transform group-hover:scale-105">
+              <div class="bg-white dark:bg-tg-nightSidebar p-0.5 rounded-full">
+                ${renderAvatarHTML(user, 'w-12 h-12 text-sm')}
+              </div>
+            </div>
+            <span class="text-[11px] font-medium truncate w-full text-center text-gray-700 dark:text-gray-300">${escapeHTML(user.name.split(' ')[0])}</span>
+          </div>
+        `;
+      });
+
+      strip.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function openCreateStoryModal() {
+      storyMediaData = null;
+      document.getElementById('story-media-img-preview').classList.add('hidden');
+      document.getElementById('story-media-vid-preview').classList.add('hidden');
+      document.getElementById('story-media-placeholder').classList.remove('hidden');
+      document.getElementById('story-caption-input').value = '';
+      switchStoryCreatorTab('text');
+
+      const modal = document.getElementById('create-story-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeCreateStoryModal() {
+      const modal = document.getElementById('create-story-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchStoryCreatorTab(tab) {
+      storyCreatorMode = tab;
+      const textTab = document.getElementById('story-tab-text');
+      const mediaTab = document.getElementById('story-tab-media');
+      if (tab === 'text') {
+        textTab.className = 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-tg-nightSidebar shadow text-tg-blue transition';
+        mediaTab.className = 'py-2 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 transition';
+        document.getElementById('story-text-editor').classList.remove('hidden');
+        document.getElementById('story-media-editor').classList.add('hidden');
+      } else {
+        mediaTab.className = 'py-2 rounded-lg text-xs font-semibold bg-white dark:bg-tg-nightSidebar shadow text-tg-blue transition';
+        textTab.className = 'py-2 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 transition';
+        document.getElementById('story-media-editor').classList.remove('hidden');
+        document.getElementById('story-text-editor').classList.add('hidden');
+      }
+    }
+
+    function setStoryGradient(grad) {
+      storySelectedGradient = grad;
+      document.getElementById('story-preview-card').className = `h-56 rounded-2xl bg-gradient-to-br ${grad} p-6 flex items-center justify-center text-center text-white shadow-inner`;
+    }
+
+    function handleStoryMediaSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.type.startsWith('image/')) {
+        compressImageFile(file, 720, 0.8, (dataUrl) => {
+          storyMediaData = { type: 'image', url: dataUrl };
+          document.getElementById('story-media-placeholder').classList.add('hidden');
+          document.getElementById('story-media-vid-preview').classList.add('hidden');
+          const img = document.getElementById('story-media-img-preview');
+          img.src = dataUrl;
+          img.classList.remove('hidden');
+        });
+      } else if (file.type.startsWith('video/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          storyMediaData = { type: 'video', url: e.target.result };
+          document.getElementById('story-media-placeholder').classList.add('hidden');
+          document.getElementById('story-media-img-preview').classList.add('hidden');
+          const vid = document.getElementById('story-media-vid-preview');
+          vid.src = e.target.result;
+          vid.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function publishStory() {
+      if (!state.currentUser) return;
+      const storyPayload = {
+        id: 'st_' + Date.now(),
+        userId: state.currentUser.id,
+        time: new Date().toTimeString().slice(0, 5),
+        createdAtMs: Date.now(),
+        views: 1,
+        likedBy: [],
+        viewedBy: [state.currentUser.id]
+      };
+
+      if (storyCreatorMode === 'text') {
+        const text = document.getElementById('story-text-input').value.trim();
+        if (!text) return;
+        storyPayload.type = 'text';
+        storyPayload.gradient = storySelectedGradient;
+        storyPayload.text = text;
+        storyPayload.caption = '';
+      } else {
+        if (!storyMediaData) return;
+        storyPayload.type = storyMediaData.type;
+        storyPayload.mediaUrl = storyMediaData.url;
+        storyPayload.caption = document.getElementById('story-caption-input').value.trim();
+      }
+
+      const dbObj = readLocalDB();
+      dbObj.stories.unshift(storyPayload);
+      writeLocalDB(dbObj);
+      renderStoriesStrip();
+      closeCreateStoryModal();
+    }
+
+    function openStoryViewer(userId) {
+      const dbObj = readLocalDB();
+      const userStories = dbObj.stories.filter(s => s.userId === userId);
+      if (!userStories.length) return;
+      activeStoryGroupUserId = userId;
+      activeStoryIndex = 0;
+
+      const modal = document.getElementById('story-viewer-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderCurrentStorySlide();
+    }
+
+    function closeStoryViewer() {
+      clearInterval(storyTimerInterval);
+      activeStoryGroupUserId = null;
+      const modal = document.getElementById('story-viewer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      renderStoriesStrip();
+    }
+
+    function renderCurrentStorySlide() {
+      clearInterval(storyTimerInterval);
+      const dbObj = readLocalDB();
+      const userStories = dbObj.stories.filter(s => s.userId === activeStoryGroupUserId);
+      const story = userStories[activeStoryIndex];
+      if (!story || !state.currentUser) {
+        closeStoryViewer();
+        return;
+      }
+
+      const author = dbObj.users[story.userId] || { name: 'User', color: 'from-blue-500 to-cyan-400' };
+
+      // Record unique view
+      const viewedBy = story.viewedBy || [];
+      if (!viewedBy.includes(state.currentUser.id)) {
+        viewedBy.push(state.currentUser.id);
+        story.viewedBy = viewedBy;
+        story.views = viewedBy.length;
+        writeLocalDB(dbObj);
+      }
+
+      document.getElementById('sv-avatar').innerHTML = renderAvatarHTML(author, 'w-9 h-9 text-xs');
+      document.getElementById('sv-name').textContent = author.id === state.currentUser.id ? t('my_story') : author.name;
+      document.getElementById('sv-time').textContent = story.time || '';
+
+      const pbContainer = document.getElementById('story-progress-bars');
+      pbContainer.innerHTML = userStories.map((_, idx) => `
+        <div class="h-1 flex-1 bg-white/30 rounded-full overflow-hidden">
+          <div id="sv-pb-${idx}" class="h-full bg-white transition-all duration-100" style="width: ${idx < activeStoryIndex ? '100%' : '0%'}"></div>
+        </div>
+      `).join('');
+
+      const stage = document.getElementById('sv-content-stage');
+      if (story.type === 'text') {
+        stage.innerHTML = `
+          <div class="w-full h-full bg-gradient-to-br ${story.gradient} flex items-center justify-center p-8 text-center">
+            <p class="text-white text-2xl sm:text-3xl font-extrabold leading-snug drop-shadow-md">${escapeHTML(story.text)}</p>
+          </div>
+        `;
+      } else if (story.type === 'image') {
+        stage.innerHTML = `<img src="${story.mediaUrl}" class="w-full h-full object-contain bg-black" />`;
+      } else if (story.type === 'video') {
+        stage.innerHTML = `<video src="${story.mediaUrl}" autoplay playsinline loop class="w-full h-full object-contain bg-black"></video>`;
+      }
+
+      document.getElementById('sv-caption').textContent = story.caption || '';
+      document.getElementById('sv-views-count').textContent = story.views || 1;
+      updateStoryLikeUI(story);
+      lucide.createIcons();
+
+      storyProgressValue = 0;
+      storyTimerInterval = setInterval(() => {
+        storyProgressValue += 2;
+        const bar = document.getElementById(`sv-pb-${activeStoryIndex}`);
+        if (bar) bar.style.width = `${storyProgressValue}%`;
+        if (storyProgressValue >= 100) nextStory();
+      }, 120);
+    }
+
+    function updateStoryLikeUI(story) {
+      if (!state.currentUser) return;
+      const likedBy = story.likedBy || [];
+      const isLiked = likedBy.includes(state.currentUser.id);
+      document.getElementById('sv-heart-icon').textContent = isLiked ? '❤️' : '🤍';
+      document.getElementById('sv-likes-count').textContent = likedBy.length;
+    }
+
+    function toggleStoryLike(forceLike = false) {
+      const dbObj = readLocalDB();
+      const userStories = dbObj.stories.filter(s => s.userId === activeStoryGroupUserId);
+      const story = userStories[activeStoryIndex];
+      if (!story || !state.currentUser) return;
+
+      const likedBy = [...(story.likedBy || [])];
+      const idx = likedBy.indexOf(state.currentUser.id);
+
+      if (idx === -1) {
+        likedBy.push(state.currentUser.id);
+        spawnFloatingHeart();
+      } else if (!forceLike) {
+        likedBy.splice(idx, 1);
+      } else {
+        spawnFloatingHeart();
+        return;
+      }
+
+      story.likedBy = likedBy;
+      writeLocalDB(dbObj);
+      updateStoryLikeUI(story);
+    }
+
+    function spawnFloatingHeart() {
+      const container = document.getElementById('sv-floating-hearts');
+      const heart = document.createElement('div');
+      heart.textContent = '❤️';
+      heart.className = 'text-6xl animate-float-heart drop-shadow-2xl';
+      container.appendChild(heart);
+      setTimeout(() => heart.remove(), 950);
+    }
+
+    function nextStory() {
+      const dbObj = readLocalDB();
+      const userStories = dbObj.stories.filter(s => s.userId === activeStoryGroupUserId);
+      if (activeStoryIndex < userStories.length - 1) {
+        activeStoryIndex++;
+        renderCurrentStorySlide();
+      } else {
+        closeStoryViewer();
+      }
+    }
+
+    function prevStory() {
+      if (activeStoryIndex > 0) activeStoryIndex--;
+      renderCurrentStorySlide();
+    }
+
+    function sendStoryReply() {
+      const input = document.getElementById('sv-reply-input');
+      const text = input.value.trim();
+      if (!text || !activeStoryGroupUserId || !state.currentUser) return;
+      if (activeStoryGroupUserId === state.currentUser.id) return;
+
+      const targetId = activeStoryGroupUserId;
+      input.value = '';
+      closeStoryViewer();
+      openRealChat(targetId);
+      pushMessage(targetId, { type: 'text', text: `📸 Story: ${text}` });
+    }
+
+    // =========================================================================
+    // 11. UI HELPERS
+    // =========================================================================
+    function toggleDrawer(open) {
+      const drawer = document.getElementById('nav-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      if (open) {
+        updateDrawerProfileUI();
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function updateDrawerProfileUI() {
+      const me = state.currentUser;
+      if (!me) return;
+      document.getElementById('drawer-avatar').innerHTML = renderAvatarHTML(me, 'w-14 h-14 text-lg');
+      document.getElementById('drawer-name').textContent = me.name;
+      document.getElementById('drawer-nickname').textContent = me.nickname;
+      document.getElementById('drawer-phone').textContent = me.phone || '';
+      updateThemeBadge();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+      updateThemeBadge();
+    }
+
+    function updateThemeBadge() {
+      const isDark = state.theme === 'dark';
+      const badge = document.getElementById('drawer-theme-badge');
+      if (badge) badge.textContent = isDark ? t('theme_on') : t('theme_off');
+      const icon = document.getElementById('drawer-theme-icon');
+      if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      const modal = document.getElementById('lightbox-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openContactInfo() {
+      const dbObj = readLocalDB();
+      const user = dbObj.users[state.activeChatUserId];
+      if (!user) return;
+      document.getElementById('ci-avatar').innerHTML = renderAvatarHTML(user, 'w-20 h-20 text-2xl');
+      document.getElementById('ci-name').textContent = user.name;
+      document.getElementById('ci-status').textContent = user.online ? t('online') : t('offline_recently');
+      document.getElementById('ci-nickname').textContent = user.nickname;
+      document.getElementById('ci-phone').textContent = user.phone || '';
+      document.getElementById('ci-bio').textContent = user.bio || '';
+
+      const modal = document.getElementById('contact-info-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeContactInfo() {
+      const modal = document.getElementById('contact-info-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-gray-900/95 text-white border-gray-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-medium pointer-events-auto transition-all duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3200);
+    }
+
+    function getInitials(name) {
+      if (!name) return 'UZ';
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function renderAvatarHTML(user, sizeClass = 'w-11 h-11 text-sm') {
+      if (!user) return '';
+      if (user.avatar) {
+        return `<img src="${user.avatar}" alt="${escapeHTML(user.name)}" class="${sizeClass} rounded-full object-cover" />`;
+      }
+      return `<div class="${sizeClass} rounded-full bg-gradient-to-tr ${user.color || 'from-blue-500 to-cyan-400'} flex items-center justify-center text-white font-bold select-none">${getInitials(user.name)}</div>`;
+    }
+
+    function compressImageFile(file, maxWidth, quality, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
